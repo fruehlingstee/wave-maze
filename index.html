@@ -182,7 +182,7 @@ kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink
     <div>
       <svg viewBox="0 0 200 64" preserveAspectRatio="none"><path d="M0 32 Q5 22 10 32 T20 32 T30 32 T40 32 T50 32 T60 32 T70 32" fill="none" stroke="#8fe9ff" stroke-width="2"/><polyline points="70,32 75,20 79,44 84,14 88,50 93,24 97,46 102,10 106,40 111,22 115,52 120,26 125,38 130,32" fill="none" stroke="#ff4f6d" stroke-width="2.5"/><path d="M130 32 Q135 22 140 32 T150 32 T160 32 T170 32 T180 32 T190 32 T200 32" fill="none" stroke="#8fe9ff" stroke-width="2"/></svg>
       <h3>赤いノイズはクラゲ</h3>
-      <p>通路をただよう危険生物。出てくるステージは難易度しだい。近くにいると雑音が聞こえます。</p>
+      <p>ふわっと脈打ちながら通路を泳ぐ危険生物。頭上の矢印が動く向き、「接近」が出たら逃げて。近いほど雑音が大きく、向かってくると高い音に。</p>
     </div>
   </section>
   <p class="keys"><kbd>Space</kbd> ソナーは、周囲の壁を円いレーダーに数秒だけ映します。使える回数は難易度で変わり、結晶を拾うと1回ずつ増えます。残機がなくなるとゲームオーバー。スコアが上位10位に入れば名前を登録できます。</p>
@@ -231,7 +231,8 @@ const P = { x: 1.5, y: 1.5, a: 0, trail: [] };
 const K = { u: 0, d: 0, l: 0, r: 0 };
 let G = null, items = [], foes = [], parts = [], texts = [], bubbles = [];
 const FOV = Math.PI * 0.9, N = 160, R = 0.2;
-const amp = new Float32Array(N), kind = new Uint8Array(N);
+const amp = new Float32Array(N), kind = new Uint8Array(N), fid = new Int8Array(N); // fid: その方向に映っているクラゲの番号
+let seen = []; // 今、波に映っているクラゲ（頭上の印を描くのに使う）
 
 // 同じシード値なら同じ迷路になる乱数
 function rng(s) {
@@ -285,7 +286,8 @@ function setupStage() {
   // クラゲの数：出現ステージから2ステージごとに1匹ずつ増える（最大5匹）
   const nf = S.stage >= D().foeFrom ? Math.min(Math.floor((S.stage - D().foeFrom) / 2) + 1 + D().foeAdd, 5) : 0;
   const far = cells.filter(([x, y]) => Math.hypot(x - 1, y - 1) > 5);
-  foes = far.slice(0, nf).map(([x, y]) => ({ x: x + .5, y: y + .5, tx: x, ty: y, px: -1, py: -1 }));
+  foes = far.slice(0, nf).map(([x, y]) => ({ x: x + .5, y: y + .5, tx: x, ty: y, px: -1, py: -1,
+    ph: r() * 6, pulse: 0, v: 0, dx: 0, dy: 0, ht: 0, hist: [] })); // ph:泳ぐリズムの位相 dx,dy:進む向き v:速さ hist:通った跡
   ui();
 }
 
@@ -371,7 +373,8 @@ function scan() {
     const r = cast(P.x, P.y, P.a + (i / (N - 1) - 0.5) * FOV);
     amp[i] = close(r.d); kind[i] = r.goal ? 1 : 0;
   }
-  const mark = (o, k) => {
+  seen = [];
+  const mark = (o, k, idx) => {
     const dx = o.x - P.x, dy = o.y - P.y, d = Math.hypot(dx, dy);
     if (d < 0.05) return;
     let rel = Math.atan2(dy, dx) - P.a; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
@@ -381,10 +384,15 @@ function scan() {
     const toI = v => (v / FOV + 0.5) * (N - 1), c = close(d);
     const ic = Math.round(toI(rel));
     const i0 = Math.max(0, Math.min(ic, Math.ceil(toI(rel - hw)))), i1 = Math.min(N - 1, Math.max(ic, Math.floor(toI(rel + hw))));
-    for (let i = i0; i <= i1; i++) { kind[i] = k; amp[i] = Math.max(amp[i], c); }
+    for (let i = i0; i <= i1; i++) { kind[i] = k; fid[i] = idx; amp[i] = Math.max(amp[i], c); }
+    if (k === 3) {
+      // 画面で見たクラゲの動き：om>0 なら画面の右へ、om<0 なら左へ動いて見える。ap>0 ならこちらへ近づいている
+      const vx = o.dx * o.v, vy = o.dy * o.v;
+      seen.push({ f: o, x: (rel / FOV + 0.5) * W, d, om: (dx * vy - dy * vx) / (d * d), ap: -(dx * vx + dy * vy) / d });
+    }
   };
-  items.forEach(o => o.on && mark(o, 2));
-  foes.forEach(o => mark(o, 3));
+  items.forEach(o => o.on && mark(o, 2, -1));
+  foes.forEach((o, i) => mark(o, 3, i));
 }
 
 // 円と壁マスの当たり判定
@@ -400,9 +408,16 @@ function hits(x, y) {
 
 // クラゲ：通路のマスからマスへ、来た道以外をランダムに選んでただよう
 function moveFoe(f, dt) {
-  const sp = Math.min(0.55 + S.stage * 0.05, 1.15) * D().foeSpd * dt;
+  // 傘を縮めるリズム（約0.9回/秒）。pulse は 0〜1 で、縮めた瞬間に大きくなる
+  f.ph += dt * Math.PI * 2 * 0.9;
+  f.pulse = Math.max(0, Math.sin(f.ph));
+  // 縮めた瞬間にスッと進み、ゆるむと減速する。0.5 + 1.6×pulse の平均はほぼ1なので、平均の速さは今までと同じ
+  f.v = Math.min(0.55 + S.stage * 0.05, 1.15) * D().foeSpd * (0.5 + 1.6 * f.pulse);
+  const sp = f.v * dt;
+  // 通った跡（レーダーと地図に描く）を0.12秒ごとに記録し、最新16点だけ残す
+  if ((f.ht += dt) > 0.12) { f.ht = 0; f.hist.push([f.x, f.y]); if (f.hist.length > 16) f.hist.shift(); }
   const gx = f.tx + .5, gy = f.ty + .5, dx = gx - f.x, dy = gy - f.y, d = Math.hypot(dx, dy);
-  if (d > sp) { f.x += dx / d * sp; f.y += dy / d * sp; return; }
+  if (d > sp) { f.dx = dx / d; f.dy = dy / d; f.x += f.dx * sp; f.y += f.dy * sp; return; } // dx,dy は進む向き（長さ1）
   f.x = gx; f.y = gy;
   const nb = DIR.map(([a, b]) => [f.tx + a, f.ty + b]).filter(([x, y]) => G.g[y]?.[x] === 0 && !(x === 1 && y === 1) && !(x === G.gx && y === G.gy));
   let ch = nb.filter(([x, y]) => !(x === f.px && y === f.py)); if (!ch.length) ch = nb;
@@ -410,7 +425,7 @@ function moveFoe(f, dt) {
 }
 
 // ===== 音 =====
-let ac = null, hm = null, hg = null, ng = null, nbuf = null, sound = true;
+let ac = null, hm = null, hg = null, ng = null, nbp = null, nbuf = null, sound = true; // nbp: クラゲの雑音の高さを決めるフィルター
 function audioInit() {
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -420,10 +435,10 @@ function audioInit() {
     hm.connect(hg).connect(ac.destination); hm.start();
     nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-    const ns = ac.createBufferSource(), bp = ac.createBiquadFilter();
-    ns.buffer = nbuf; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 1.5;
+    const ns = ac.createBufferSource(); nbp = ac.createBiquadFilter();
+    ns.buffer = nbuf; ns.loop = true; nbp.type = 'bandpass'; nbp.frequency.value = 1800; nbp.Q.value = 1.5;
     ng = ac.createGain(); ng.gain.value = 0;
-    ns.connect(bp).connect(ng).connect(ac.destination); ns.start();
+    ns.connect(nbp).connect(ng).connect(ac.destination); ns.start();
   } catch (e) { ac = null; }
 }
 function note(f, t0, len, vol, type = 'sine', to) {
@@ -449,13 +464,16 @@ const sfx = {
   bump() { note(160, 0, .25, .2, 'square', 60); hiss(.2, .12); },
   go() { note(330, 0, .18, .07, 'square', 660); note(660, .12, .3, .06, 'triangle'); }
 };
-function hum(front, goal, foe) {
+// foe:クラゲの近さ(0〜1)  ap:近づく速さ(>0で接近中)  pu:泳ぐリズム(0〜1)
+function hum(front, goal, foe, ap = 0, pu = 0) {
   if (!hg) return;
   const now = ac.currentTime, on = sound && S.mode === 'play';
   hg.gain.setTargetAtTime(on ? 0.035 : 0, now, 0.05);
   hm.frequency.setTargetAtTime(150 + close(front) * 620, now, 0.05);
   const ty = goal ? 'triangle' : 'sine'; if (hm.type !== ty) hm.type = ty;
-  ng.gain.setTargetAtTime(on ? foe * 0.07 : 0, now, 0.1);
+  // 雑音は泳ぐリズムで脈打ち、近づいてくるときは高い音になる（救急車の音が近づくと高く聞こえるのと同じ発想）
+  ng.gain.setTargetAtTime(on ? foe * 0.08 * (0.4 + 0.6 * pu) : 0, now, 0.04);
+  nbp.frequency.setTargetAtTime(1100 + foe * 700 + Math.max(0, ap) * 700, now, 0.1);
 }
 
 // ===== エフェクト（粒子・文字・泡） =====
@@ -499,10 +517,13 @@ function drawWave(o) {
   const runs = []; let cur = null;
   for (let px = 0; px <= W; px += 1.5) {
     const f = px / W * (N - 1), i = Math.min(N - 2, Math.floor(f)), k = f - i;
-    const a = Math.max(0.04, amp[i] * (1 - k) + amp[i + 1] * k), kd = o.green ? 1 : kind[Math.round(f)];
+    const ri = Math.round(f), kd = o.green ? 1 : kind[ri];
+    let a = Math.max(0.04, amp[i] * (1 - k) + amp[i + 1] * k);
+    const pu = kd === 3 ? foes[fid[ri]]?.pulse ?? 0 : 0;
+    if (kd === 3) a *= 0.75 + 0.45 * pu;                                       // クラゲ：泳ぐリズムで膨らむ
     let y = mid + a * A * Math.sin(px / W * freq * Math.PI * 2 + ph);
     if (kd === 2) y += a * A * 0.22 * Math.sin(px * 0.7 + S.t * 30);        // 結晶：細かいきらめき
-    if (kd === 3) y += (Math.random() - 0.5) * a * A * 1.1;                  // クラゲ：ノイズ
+    if (kd === 3) y += a * A * ((0.3 + 0.5 * pu) * Math.sin(px * 0.9 + S.t * 16) + (Math.random() - 0.5) * 0.45); // クラゲ：脈打つギザギザ
     if (nz) y += (Math.random() - 0.5) * H * 0.6 * nz;                        // 衝突時：全体が砂嵐に
     if (!cur || cur.k !== kd) { cur = { k: kd, pts: cur ? [cur.pts[cur.pts.length - 1]] : [] }; runs.push(cur); }
     cur.pts.push([px, y]);
@@ -516,6 +537,51 @@ function drawWave(o) {
   }
   tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over';
   cx.drawImage(tc, 0, 0, W, H);
+}
+
+// 小さなクラゲの絵：pu（0〜1）が大きいほど傘がすぼまり、触手がなびく
+function jelly(x, y, r, pu, c) {
+  const w = r * (1 - 0.25 * pu), h = r * (0.75 + 0.3 * pu);
+  cx.fillStyle = cx.strokeStyle = c; cx.shadowColor = c; cx.shadowBlur = 10;
+  cx.beginPath(); cx.ellipse(x, y, w, h, 0, Math.PI, 0); cx.closePath(); cx.fill(); cx.shadowBlur = 0;
+  cx.lineWidth = 1.5;
+  for (let k = -1; k <= 1; k++) {
+    const sx = x + k * w * 0.55, sw = reduce ? 0 : Math.sin(S.t * 6 + k * 1.3) * r * 0.25;
+    cx.beginPath(); cx.moveTo(sx, y); cx.quadraticCurveTo(sx + sw, y + r * 0.9, sx + k * r * 0.15, y + r * (1.4 + 0.3 * (1 - pu))); cx.stroke();
+  }
+}
+// 矢印（x1,y1 から x2,y2 へ）
+function arrow(x1, y1, x2, y2, c, head = 8, lw = 2) {
+  const a = Math.atan2(y2 - y1, x2 - x1);
+  cx.strokeStyle = cx.fillStyle = c; cx.lineWidth = lw;
+  cx.beginPath(); cx.moveTo(x1, y1); cx.lineTo(x2, y2); cx.stroke();
+  cx.beginPath(); cx.moveTo(x2 + Math.cos(a) * 2, y2 + Math.sin(a) * 2);
+  cx.lineTo(x2 - Math.cos(a - .55) * head, y2 - Math.sin(a - .55) * head); cx.lineTo(x2 - Math.cos(a + .55) * head, y2 - Math.sin(a + .55) * head);
+  cx.closePath(); cx.fill();
+}
+// 波に映っているクラゲの頭上に印を出す：クラゲの絵・横に動く向きの矢印・近づいてきたら「接近」
+function foeMarks() {
+  const fs = Math.max(13, W / 58), r0 = Math.max(7, Math.min(W, H) * 0.028);
+  for (const s of seen) {
+    const pu = s.f.pulse, r = r0 * (0.8 + close(s.d) * 0.7), y = Math.max(fs * 2 + 22 + r, H * 0.2);
+    const x = Math.min(W - r * 2 - 30, Math.max(r * 2 + 30, s.x)), cy = y + r * 0.35, R2 = r * 1.85;
+    // 波と重なっても見えるよう、暗い丸い下地と脈打つ赤い輪を敷く
+    cx.fillStyle = 'rgba(3,16,14,.88)'; cx.beginPath(); cx.arc(x, cy, R2, 0, 7); cx.fill();
+    cx.strokeStyle = `rgba(255,79,109,${0.5 + 0.5 * pu})`; cx.lineWidth = 1.5 + 1.5 * pu;
+    cx.beginPath(); cx.arc(x, cy, R2 + pu * 3, 0, 7); cx.stroke();
+    jelly(x, y, r, pu, '#ff4f6d');
+    // 画面で横へ動いて見える向きに矢印（暗い縁取り→赤の順に描いて目立たせる）
+    if (Math.abs(s.om) > 0.04) {
+      const dir = Math.sign(s.om), x1 = x + dir * (R2 + 3), x2 = x + dir * (R2 + 22);
+      cx.lineCap = 'round'; arrow(x1, cy, x2, cy, 'rgba(3,16,14,.9)', 13, 6); arrow(x1, cy, x2, cy, '#ff4f6d', 9, 2.5); cx.lineCap = 'butt';
+    }
+    if (s.ap > 0.1 && s.d < 3.5) {
+      const on = reduce || Math.sin(S.t * 14) > 0;
+      cx.font = `900 ${fs}px "Zen Kaku Gothic New",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'top';
+      cx.lineWidth = 5; cx.strokeStyle = 'rgba(3,16,14,.95)'; cx.lineJoin = 'round'; cx.strokeText('接近', x, cy + R2 + 4);
+      cx.fillStyle = on ? '#ffffff' : '#ff4f6d'; cx.fillText('接近', x, cy + R2 + 4);
+    }
+  }
 }
 
 function hud() {
@@ -540,6 +606,7 @@ function hud() {
   };
   row('SONAR', S.pings, D().pings, 10, '#8fe9ff', 'rgba(143,233,255,.4)');
   row('LIFE', S.lives, D().lives, 16 + fs, '#7dff6e', 'rgba(125,255,110,.4)');
+  foeMarks();
   // 右下：一番近い壁までの距離計
   const rr = Math.min(W, H) * 0.1, ox = W - rr - 16, oy = H - rr - 16, danger = S.near < 0.42;
   cx.strokeStyle = danger ? '#ff4f6d' : 'rgba(143,233,255,.8)'; cx.lineWidth = 2;
@@ -571,7 +638,15 @@ function drawRadar() {
       cx.beginPath(); p.forEach(([a, b], i) => i ? cx.lineTo(a, b) : cx.moveTo(a, b)); cx.closePath(); cx.fill();
     }
   const dot = (o, c) => { if (Math.hypot(o.x - P.x, o.y - P.y) > front) return; const [a, b] = tr(o.x, o.y); cx.fillStyle = c; cx.shadowColor = c; cx.shadowBlur = 12; cx.beginPath(); cx.arc(a, b, Math.max(3, sc * .16), 0, 7); cx.fill(); cx.shadowBlur = 0; };
-  items.forEach(o => o.on && dot(o, '#ffd36b')); foes.forEach(o => dot(o, '#ff4f6d'));
+  items.forEach(o => o.on && dot(o, '#ffd36b'));
+  // クラゲ：通った跡を薄い点で残し、進む向きに矢印を付ける
+  for (const f of foes) {
+    if (Math.hypot(f.x - P.x, f.y - P.y) > front) continue;
+    f.hist.forEach(([hx, hy], i, h) => { const [a, b] = tr(hx, hy); cx.globalAlpha = al * 0.55 * (i + 1) / h.length; cx.fillStyle = '#ff4f6d'; cx.beginPath(); cx.arc(a, b, 2.2, 0, 7); cx.fill(); });
+    cx.globalAlpha = al;
+    dot(f, '#ff4f6d');
+    if (f.dx || f.dy) { const [a1, b1] = tr(f.x, f.y), [a2, b2] = tr(f.x + f.dx * .8, f.y + f.dy * .8); arrow(a1, b1, a2, b2, '#ff9aac', 7); }
+  }
   // スイープ線と広がる波紋
   const sw = t * 3.2;
   cx.fillStyle = 'rgba(143,233,255,.1)'; cx.beginPath(); cx.moveTo(ox, oy); cx.arc(ox, oy, Rr, sw - .7, sw); cx.closePath(); cx.fill();
@@ -598,7 +673,13 @@ function drawMap(p, crashed) {
     cx.beginPath(); cx.moveTo(a, b - r); cx.lineTo(a + r, b); cx.lineTo(a, b + r); cx.lineTo(a - r, b); cx.closePath();
     if (o.on) { cx.fillStyle = '#ffd36b'; cx.fill(); } else { cx.strokeStyle = 'rgba(255,211,107,.5)'; cx.lineWidth = 1.5; cx.stroke(); }
   }
-  for (const f of foes) { cx.fillStyle = '#ff4f6d'; cx.shadowColor = '#ff4f6d'; cx.shadowBlur = 10; cx.beginPath(); cx.arc(X(f.x), Y(f.y), Math.max(3, s * .28), 0, 7); cx.fill(); cx.shadowBlur = 0; }
+  for (const f of foes) {
+    // 地図でもクラゲは泳ぎ続ける：跡・脈打つ点・進む向きの矢印
+    f.hist.forEach(([hx, hy], i, h) => { cx.globalAlpha = 0.5 * (i + 1) / h.length; cx.fillStyle = '#ff4f6d'; cx.beginPath(); cx.arc(X(hx), Y(hy), Math.max(1.5, s * .1), 0, 7); cx.fill(); });
+    cx.globalAlpha = 1; cx.fillStyle = '#ff4f6d'; cx.shadowColor = '#ff4f6d'; cx.shadowBlur = 10;
+    cx.beginPath(); cx.arc(X(f.x), Y(f.y), Math.max(3, s * (.24 + .08 * f.pulse)), 0, 7); cx.fill(); cx.shadowBlur = 0;
+    if (f.dx || f.dy) arrow(X(f.x), Y(f.y), X(f.x + f.dx * .9), Y(f.y + f.dy * .9), '#ff9aac', Math.max(5, s * .3));
+  }
   const n = Math.max(1, Math.floor(P.trail.length * Math.min(1, Math.max(0, p - .2) / .8)));
   cx.strokeStyle = '#ffe9a8'; cx.lineWidth = Math.max(1.5, s * .12); cx.lineJoin = 'round';
   cx.beginPath(); P.trail.slice(0, n).forEach(([x, y], i) => i ? cx.lineTo(X(x), Y(y)) : cx.moveTo(X(x), Y(y)));
@@ -802,7 +883,12 @@ function frame(now) {
     }
     // 心臓の音：壁に近いほど速く
     if (S.near < 0.6) { S.beat += dt; if (S.beat > 0.25 + S.near * 1.3) { S.beat = 0; sfx.beat(); } } else S.beat = 9;
-    let fc = 0; foes.forEach(f => fc = Math.max(fc, Math.max(0, 1 - Math.hypot(f.x - P.x, f.y - P.y) / 4)));
+    // 一番近いクラゲの「近さ fc」「近づく速さ fa」「泳ぐリズム fp」を音に使う
+    let fc = 0, fa = 0, fp = 0;
+    for (const f of foes) {
+      const dx = f.x - P.x, dy = f.y - P.y, d = Math.hypot(dx, dy) || 1, c = Math.max(0, 1 - d / 4);
+      if (c > fc) { fc = c; fp = f.pulse; fa = -(dx * f.dx + dy * f.dy) / d; }
+    }
     if (S.inv > 0) S.inv -= dt;
     const hit = hits(P.x, P.y);
     if (hit && D().bump) {
@@ -817,10 +903,12 @@ function frame(now) {
       if (hit && !D().bump) crash('壁に衝突！');
       else if (foes.some(f => Math.hypot(f.x - P.x, f.y - P.y) < 0.42)) crash('クラゲに触れた！');
       else if (Math.floor(P.x) === G.gx && Math.floor(P.y) === G.gy) clear();
-      else hum(cast(P.x, P.y, P.a).d, kind[N >> 1] === 1, fc);
+      else hum(cast(P.x, P.y, P.a).d, kind[N >> 1] === 1, fc, fa, fp);
     }
   } else if (S.mode === 'title') {
     P.a += dt * 0.35; turn = 0.35 / 2.3; foes.forEach(f => moveFoe(f, dt));
+  } else if (S.shown) {
+    foes.forEach(f => moveFoe(f, dt)); // 衝突・クリア後の地図でもクラゲは泳ぎ続ける
   }
   stepBubbles(dt, reduce ? 0 : Math.max(0, v), reduce ? 0 : turn);
 
