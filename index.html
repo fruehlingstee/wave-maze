@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>波の迷宮</title>
-<meta name="claude:search" content="見えない深海の迷路を、オシロスコープ風の画面に流れる波だけを頼りに進むブラウザゲーム。波の大きさで壁までの距離を読み、緑の波が示す出口を目指す。スペースキーのソナーで周囲を一瞬だけレーダーに映し、金色に光る結晶を集め、赤いノイズで映るクラゲを避ける。ソナー迷路、手探り迷路、深海探査ゲーム。">
+<meta name="claude:search" content="見えない深海の迷路を、オシロスコープ風の画面に流れる波だけを頼りに進むブラウザゲーム。波の大きさで壁までの距離を読み、緑の波が示す出口を目指す。スペースキーのソナーで周囲を一瞬だけレーダーに映し、金色に光る結晶を集め、赤いノイズで映るクラゲを避ける。難易度は3段階で、残機制のスコアをこのブラウザ内のランキングに名前付きで残せる。ソナー迷路、手探り迷路、深海探査ゲーム。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
@@ -34,7 +34,7 @@ header p{margin:0;color:var(--mut);max-width:40em}
 canvas{display:block;width:100%;height:100%}
 
 /* 画面に重ねる案内（スタート・失敗・クリア） */
-.ov{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:20px;color:#d9fbff;z-index:1;background:radial-gradient(ellipse at center,#03100ee6 30%,#03100eb3)}
+.ov{position:absolute;inset:0;display:grid;place-content:center;place-content:safe center;overflow-y:auto;justify-items:center;text-align:center;gap:10px;padding:20px;color:#d9fbff;z-index:1;background:radial-gradient(ellipse at center,#03100ee6 30%,#03100eb3)}
 .ov.low{inset:auto 0 0 0;padding:14px;background:linear-gradient(#0000,#000d 38%)}
 .ov[hidden]{display:none}
 .ov h2{margin:0;font:900 clamp(26px,5vw,46px)/1.1 "Zen Kaku Gothic New",sans-serif;color:var(--wave);text-shadow:0 0 16px #8fe9ff99}
@@ -47,6 +47,34 @@ canvas{display:block;width:100%;height:100%}
 .ov button{font:700 18px "Zen Kaku Gothic New",sans-serif;color:#03100e;background:var(--wave);border:0;border-radius:999px;padding:10px 34px;min-height:46px;cursor:pointer;box-shadow:0 0 22px #8fe9ff77;transition:transform .15s}
 .ov button:hover{transform:scale(1.05)}
 .ov button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--goal);outline-offset:2px}
+.ov .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.ov button.sub{background:#0000;color:var(--wave);border:1px solid #8fe9ff88;box-shadow:none}
+.ov button[hidden]{display:none}
+#ovx:empty{display:none}
+
+/* 難易度の選択ボタン */
+.dif{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.dif button{font:700 15px "Zen Kaku Gothic New",sans-serif;min-height:44px;padding:6px 18px;border-radius:12px;background:#0d2228;color:#b8d6da;border:1px solid #3d5a62;box-shadow:none}
+.dif button[aria-checked=true]{background:var(--wave);color:#03100e;border-color:var(--wave);box-shadow:0 0 16px #8fe9ff66}
+.dif button:hover{transform:none;border-color:var(--wave)}
+.dd{margin:6px 0 0;font-size:13px;color:#8fb7bd;min-height:1.5em}
+
+/* 名前の入力欄 */
+.nf{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.nf label{font-size:14px;color:#b8d6da}
+.nf input{font:16px "Zen Kaku Gothic New",sans-serif;padding:8px 12px;min-height:44px;width:11em;border-radius:10px;border:1px solid #3d5a62;background:#0d2228;color:#e6fdff}
+
+/* ランキング表（画面内とページ下で共通） */
+.rt{border-collapse:collapse;font-size:14px;width:min(100%,380px);margin:0 auto}
+.rt th{font-weight:400;color:#8fb7bd;font-size:13px;padding:2px 8px;text-align:start}
+.rt td{padding:3px 8px;border-top:1px solid #8fe9ff22;text-align:start;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.rt .n{text-align:end;font-family:"Chakra Petch",monospace;white-space:nowrap}
+.rt tr.me td{color:var(--goal);font-weight:700}
+.empty{color:#8fb7bd;font-size:14px;margin:6px 0}
+.tabs{display:flex;gap:6px;justify-content:center}
+.tabs button{font:700 14px "Zen Kaku Gothic New",sans-serif;min-height:40px;padding:4px 14px;border-radius:999px;background:#0000;color:#b8d6da;border:1px solid #3d5a62;box-shadow:none}
+.tabs button[aria-selected=true]{background:#1b3a42;color:var(--wave);border-color:var(--wave)}
+.tabs button:hover{transform:none}
 
 /* 計器パネル */
 .panel{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
@@ -57,6 +85,7 @@ canvas{display:block;width:100%;height:100%}
 .lamps{display:flex;gap:6px;align-items:center;min-height:28px}
 .lamps i{width:14px;height:14px;border-radius:50%;background:light-dark(#c3cbc9,#17232a);border:1px solid var(--edge)}
 .lamps i.on{background:var(--wave);border-color:var(--wave);box-shadow:0 0 10px var(--wave)}
+.lamps.lv i.on{background:var(--goal);border-color:var(--goal);box-shadow:0 0 10px var(--goal)}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px}
 .knob{display:flex;flex-direction:column;font-size:13px;color:var(--mut);flex:1 1 200px}
 .knob input{width:100%;accent-color:#2fb6d6;height:28px}
@@ -70,14 +99,26 @@ canvas{display:block;width:100%;height:100%}
 .pad [data-k=u]{grid-column:2}.pad [data-k=l]{grid-column:1;grid-row:2}.pad [data-k=d]{grid-column:2;grid-row:2}.pad [data-k=r]{grid-column:3;grid-row:2}
 .pad [data-k=p]{grid-column:3;grid-row:1;font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--wave);border-color:var(--wave)}
 @media (hover:hover) and (pointer:fine){.pad{display:none}}
-@media(max-width:640px){.scr{aspect-ratio:4/3}.ov{gap:8px;padding:12px}.ov p{font-size:13px}h1{font-size:34px}.dev{padding:14px}}
+@media(max-width:640px){.scr{aspect-ratio:4/3}.ov{gap:8px;padding:12px}.ov p{font-size:13px}h1{font-size:34px}.dev{padding:14px}.ov.big #ovp{display:none}.ov.big h2{font-size:38px}}
 
 /* 遊び方 */
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:22px;margin:32px 0 12px}
 .how h3{margin:8px 0 2px;font-size:17px}
 .how p{margin:0;color:var(--mut);font-size:15px}
 .how svg{width:100%;height:64px;background:var(--scr);border-radius:12px}
-.keys{margin:0 0 44px;color:var(--mut)}
+.keys{margin:0 0 36px;color:var(--mut)}
+
+/* ページ下のランキング */
+.rank{margin:0 0 48px}
+.rank>h2{font-size:28px;line-height:1.1;margin:0 0 4px}
+.rank>p{margin:0 0 14px;color:var(--mut)}
+.rkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
+.rkg>section{background:linear-gradient(160deg,var(--case),var(--case2));border:1px solid var(--edge);border-radius:16px;padding:12px 14px}
+.rkg h3{margin:0 0 6px;font-size:17px}
+.rkg .rt{width:100%}
+.rkg .rt th,.rkg .empty{color:var(--mut)}
+.rkg .rt td{border-top-color:var(--edge)}
+.rkg .rt tr.me td{color:inherit}
 kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink);border:1px solid var(--edge);border-radius:5px;padding:0 6px;margin:0 2px}
 .ov kbd{background:#1b2b30;color:#d9fbff;border-color:#3d5a62}
 @media (prefers-reduced-motion:reduce){.ov.big h2{animation:none}.ov button{transition:none}}
@@ -94,8 +135,9 @@ kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink
       <canvas id="cv" aria-label="ソナーの波形"></canvas>
       <div class="ov big" id="ov">
         <h2 id="ovh">波の迷宮</h2>
-        <p id="ovp"><kbd>↑</kbd><kbd>↓</kbd> 前後　<kbd>←</kbd><kbd>→</kbd> 旋回　<kbd>Space</kbd> ソナー。大きな波は壁が近い印、緑の波の先に出口。金のきらめきは結晶、赤いノイズはクラゲ。壁に触れたら即アウト。</p>
-        <button id="go">潜航開始</button>
+        <p id="ovp"><kbd>↑</kbd><kbd>↓</kbd> 前後　<kbd>←</kbd><kbd>→</kbd> 旋回　<kbd>Space</kbd> ソナー。大きな波は壁が近い印、緑の波の先に出口。金のきらめきは結晶、赤いノイズはクラゲ。壁やクラゲに触れると残機が減ります。</p>
+        <div id="ovx"></div>
+        <div class="row"><button id="go">潜航開始</button><button id="go2" class="sub">ランキング</button></div>
       </div>
     </div>
     <div class="panel">
@@ -104,6 +146,8 @@ kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink
       <div class="m"><span>スコア</span><b id="sc">0</b></div>
       <div class="m"><span>結晶</span><b id="gm">0/0</b></div>
       <div class="m"><span>ソナー</span><div class="lamps" id="lp"></div></div>
+      <div class="m"><span>残機</span><div class="lamps lv" id="lv"></div></div>
+      <div class="m"><span>難易度</span><b id="df">ふつう</b></div>
       <div class="m"><span>ベスト</span><b id="bs">—</b></div>
     </div>
     <div class="ctl">
@@ -138,10 +182,16 @@ kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink
     <div>
       <svg viewBox="0 0 200 64" preserveAspectRatio="none"><path d="M0 32 Q5 22 10 32 T20 32 T30 32 T40 32 T50 32 T60 32 T70 32" fill="none" stroke="#8fe9ff" stroke-width="2"/><polyline points="70,32 75,20 79,44 84,14 88,50 93,24 97,46 102,10 106,40 111,22 115,52 120,26 125,38 130,32" fill="none" stroke="#ff4f6d" stroke-width="2.5"/><path d="M130 32 Q135 22 140 32 T150 32 T160 32 T170 32 T180 32 T190 32 T200 32" fill="none" stroke="#8fe9ff" stroke-width="2"/></svg>
       <h3>赤いノイズはクラゲ</h3>
-      <p>ステージ3から通路をただよいます。触れたらアウト。近くにいると雑音が聞こえます。</p>
+      <p>通路をただよう危険生物。出てくるステージは難易度しだい。近くにいると雑音が聞こえます。</p>
     </div>
   </section>
-  <p class="keys"><kbd>Space</kbd> ソナーは、周囲の壁を円いレーダーに数秒だけ映します。各ステージ2回まで。結晶を拾うと1回ずつ増えます。</p>
+  <p class="keys"><kbd>Space</kbd> ソナーは、周囲の壁を円いレーダーに数秒だけ映します。使える回数は難易度で変わり、結晶を拾うと1回ずつ増えます。残機がなくなるとゲームオーバー。スコアが上位10位に入れば名前を登録できます。</p>
+
+  <section class="rank" aria-labelledby="rkh">
+    <h2 id="rkh">ランキング</h2>
+    <p>このブラウザで遊んだ記録の上位10件です（難易度ごと）。</p>
+    <div class="rkg" id="rkg"></div>
+  </section>
 </main>
 
 <script>
@@ -161,8 +211,21 @@ function size() {
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const COL = ['#8fe9ff', '#7dff6e', '#ffd36b', '#ff4f6d']; // 0:壁 1:出口 2:結晶 3:クラゲ
 
+// ===== 難易度ごとの設定（数値はここだけで調整できる） =====
+// pings:ソナー回数  lives:残機  speed/turn:移動・旋回の速さ  foeFrom:クラゲが出るステージ
+// foeAdd:クラゲの追加数  foeSpd:クラゲの速さ倍率  size:迷路の広さ追加  mult:スコア倍率  bump:壁で押し戻されるだけか
+const DIFF = {
+  easy:   { name: 'かんたん', pings: 4, lives: 5, speed: 1.4, turn: 2.0, foeFrom: 5, foeAdd: 0, foeSpd: 0.75, size: 0, mult: 0.5, bump: true,
+            desc: '壁に当たっても押し戻されるだけ（残機−1）。ソナー4回・残機5・スコア×0.5' },
+  normal: { name: 'ふつう', pings: 2, lives: 3, speed: 1.7, turn: 2.3, foeFrom: 3, foeAdd: 0, foeSpd: 1, size: 0, mult: 1, bump: false,
+            desc: '壁に触れるとステージをやり直し（残機−1）。ソナー2回・残機3' },
+  hard:   { name: 'むずかしい', pings: 1, lives: 1, speed: 1.9, turn: 2.5, foeFrom: 2, foeAdd: 1, foeSpd: 1.3, size: 1, mult: 2, bump: false,
+            desc: '一発アウト。迷路が広く、クラゲが早く多く速い。ソナー1回・スコア×2' }
+};
+const D = () => DIFF[S.diff];
+
 // ===== 状態 =====
-const S = { stage: 1, seed: 1, score: 0, mode: 'title', time: 0, t: 0, modeT: 0, introT: 9,
+const S = { stage: 1, seed: 1, score: 0, mode: 'title', time: 0, t: 0, modeT: 0, introT: 9, diff: 'normal', lives: 3, inv: 0,
   pings: 2, ping: -1, got: 0, shake: 0, near: 9, beat: 0, flash: null, shown: false };
 const P = { x: 1.5, y: 1.5, a: 0, trail: [] };
 const K = { u: 0, d: 0, l: 0, r: 0 };
@@ -195,11 +258,11 @@ function makeMaze(n, m, r) {
 
 // ステージの準備：迷路・結晶・クラゲを配置
 function setupStage() {
-  const n = Math.min(S.stage + 2, 14), m = Math.min(S.stage + 1, 10);
+  const n = Math.min(S.stage + 2 + D().size, 14), m = Math.min(S.stage + 1 + D().size, 10);
   const r = rng(S.seed * 7919 + S.stage * 104729);
   G = makeMaze(n, m, r);
   P.x = 1.5; P.y = 1.5; P.a = G.g[1][2] === 0 ? 0 : Math.PI / 2; P.trail = [[P.x, P.y]];
-  Object.assign(S, { time: 0, pings: 2, ping: -1, got: 0, shake: 0, flash: null, shown: false });
+  Object.assign(S, { time: 0, pings: D().pings, ping: -1, got: 0, shake: 0, flash: null, shown: false, inv: 0, touch: false });
   // スタートから「ゴールを通らずに」行けるマスを幅優先探索で調べる。
   // ゴールに入るとその場でクリアになるので、ゴールの奥のマスには結晶やクラゲを置かない
   const reach = new Set(['1,1']), q = [[1, 1]];
@@ -219,25 +282,67 @@ function setupStage() {
   const dead = cells.filter(([x, y]) => open(x, y) === 1), rest = cells.filter(([x, y]) => open(x, y) !== 1);
   // 結晶は行き止まりを優先して置く（寄り道するか迷わせるため）
   items = [...dead, ...rest].slice(0, Math.min(2 + Math.floor(S.stage / 2), 6)).map(([x, y]) => ({ x: x + .5, y: y + .5, on: true }));
-  const nf = S.stage >= 3 ? Math.min(Math.floor((S.stage - 1) / 2), 4) : 0;
+  // クラゲの数：出現ステージから2ステージごとに1匹ずつ増える（最大5匹）
+  const nf = S.stage >= D().foeFrom ? Math.min(Math.floor((S.stage - D().foeFrom) / 2) + 1 + D().foeAdd, 5) : 0;
   const far = cells.filter(([x, y]) => Math.hypot(x - 1, y - 1) > 5);
   foes = far.slice(0, nf).map(([x, y]) => ({ x: x + .5, y: y + .5, tx: x, ty: y, px: -1, py: -1 }));
   ui();
 }
 
-// ===== パネル表示 =====
-function best() { try { return JSON.parse(localStorage.getItem('nami-meikyu-best')) || {}; } catch (e) { return {}; } }
+// ===== ブラウザへの保存（localStorage） =====
+// 保存できない環境でも遊べるように、読み書きは必ず try で包み、失敗したらメモリ上の値を使う
+const mem = {};
+function load(key, def) { try { const v = localStorage.getItem(key); if (v !== null) return JSON.parse(v); } catch (e) {} return mem[key] ?? def; }
+function save(key, val) { mem[key] = val; try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+// ステージごとのベストタイム（「ふつう」は以前からのキーをそのまま使い、記録を引き継ぐ）
+const bestKey = () => S.diff === 'normal' ? 'nami-meikyu-best' : 'nami-meikyu-best-' + S.diff;
+function best() { return load(bestKey(), {}); }
 function saveBest(st, t) {
   const b = best();
-  if (!b[st] || t < b[st]) { b[st] = t; try { localStorage.setItem('nami-meikyu-best', JSON.stringify(b)); } catch (e) {} return true; }
+  if (!b[st] || t < b[st]) { b[st] = t; save(bestKey(), b); return true; }
   return false;
 }
+
+// ランキング：{ easy:[...], normal:[...], hard:[...] }。各要素は { n:名前, s:スコア, st:到達ステージ, d:日付 }
+const RANK = 'nami-meikyu-rank';
+const rankOf = d => (load(RANK, {})[d] || []);
+// このスコアが上位10位に入るなら、その順位（0始まり）を返す。入らなければ -1
+function rankPos(d, score) {
+  if (score <= 0) return -1;
+  const list = rankOf(d), i = list.findIndex(e => score > e.s);
+  return i >= 0 ? i : list.length < 10 ? list.length : -1;
+}
+function addRank(d, entry) {
+  const all = load(RANK, {}), list = all[d] || [];
+  const i = rankPos(d, entry.s); if (i < 0) return -1;
+  list.splice(i, 0, entry); all[d] = list.slice(0, 10); save(RANK, all);
+  return i;
+}
+// 名前は利用者が入力した文字なので、HTMLに入れる前に必ずエスケープする
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function rankTable(d, hi = -1) {
+  const list = rankOf(d);
+  if (!list.length) return '<p class="empty">まだ記録がありません</p>';
+  return `<table class="rt"><thead><tr><th>順位</th><th>名前</th><th class="n">スコア</th><th class="n">到達</th></tr></thead><tbody>` +
+    list.map((e, i) => `<tr class="${i === hi ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.n)}</td><td class="n">${Number(e.s).toLocaleString()}</td><td class="n">ST ${Number(e.st)}</td></tr>`).join('') +
+    '</tbody></table>';
+}
+// ページ下のランキング欄を描き直す
+function renderRankSection(hd, hi) {
+  $('rkg').innerHTML = Object.keys(DIFF).map(d => `<section><h3>${DIFF[d].name}</h3>${rankTable(d, d === hd ? hi : -1)}</section>`).join('');
+}
+
+// ===== パネル表示 =====
+const lamps = (n, max) => Array.from({ length: Math.max(max, n) }, (_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('');
 function ui() {
   $('st').textContent = S.stage;
   $('dp').textContent = `深度 ${S.stage * 120}m`;
   $('sc').textContent = S.score.toLocaleString();
   $('gm').textContent = `${S.got}/${items.length}`;
-  $('lp').innerHTML = Array.from({ length: Math.max(3, S.pings) }, (_, i) => `<i class="${i < S.pings ? 'on' : ''}"></i>`).join('');
+  $('lp').innerHTML = lamps(S.pings, D().pings);
+  $('lv').innerHTML = lamps(S.lives, D().lives);
+  $('df').textContent = D().name;
   const b = best()[S.stage];
   $('bs').textContent = b ? b.toFixed(1) : '—';
 }
@@ -295,7 +400,7 @@ function hits(x, y) {
 
 // クラゲ：通路のマスからマスへ、来た道以外をランダムに選んでただよう
 function moveFoe(f, dt) {
-  const sp = Math.min(0.55 + S.stage * 0.05, 1.15) * dt;
+  const sp = Math.min(0.55 + S.stage * 0.05, 1.15) * D().foeSpd * dt;
   const gx = f.tx + .5, gy = f.ty + .5, dx = gx - f.x, dy = gy - f.y, d = Math.hypot(dx, dy);
   if (d > sp) { f.x += dx / d * sp; f.y += dy / d * sp; return; }
   f.x = gx; f.y = gy;
@@ -341,6 +446,7 @@ const sfx = {
   crash() { hiss(.7, .3); note(320, 0, .6, .16, 'sawtooth', 50); },
   clear() { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * .09, .6, .09, 'triangle')); note(262, 0, 1.2, .06, 'sine'); },
   beat() { note(72, 0, .16, .28, 'sine', 40); note(62, .15, .16, .2, 'sine', 36); },
+  bump() { note(160, 0, .25, .2, 'square', 60); hiss(.2, .12); },
   go() { note(330, 0, .18, .07, 'square', 660); note(660, .12, .3, .06, 'triangle'); }
 };
 function hum(front, goal, foe) {
@@ -423,12 +529,17 @@ function hud() {
   cx.textAlign = 'right'; cx.fillText('右', W * 0.78, H - 10);
   cx.textBaseline = 'top'; cx.font = `700 ${fs}px "Chakra Petch",monospace`;
   cx.textAlign = 'left'; cx.fillText(`STAGE ${S.stage}  ${S.stage * 120}m`, 12, 10);
-  // 右上：ソナー残り
-  cx.textAlign = 'right'; cx.fillText('SONAR', W - 14 - Math.max(3, S.pings) * 14, 10);
-  for (let i = 0; i < Math.max(3, S.pings); i++) {
-    cx.beginPath(); cx.arc(W - 20 - i * 14, 10 + fs / 2, 4.5, 0, 7);
-    if (i < S.pings) { cx.fillStyle = '#8fe9ff'; cx.fill(); } else { cx.strokeStyle = 'rgba(143,233,255,.4)'; cx.stroke(); }
-  }
+  // 右上：ソナー残りと残機をランプで表示
+  const row = (label, n, max, y, c, dim) => {
+    const k = Math.max(max, n);
+    cx.textAlign = 'right'; cx.fillStyle = 'rgba(143,233,255,.6)'; cx.fillText(label, W - 14 - k * 14, y);
+    for (let i = 0; i < k; i++) {
+      cx.beginPath(); cx.arc(W - 20 - i * 14, y + fs / 2, 4.5, 0, 7);
+      if (i < n) { cx.fillStyle = c; cx.fill(); } else { cx.strokeStyle = dim; cx.lineWidth = 1; cx.stroke(); }
+    }
+  };
+  row('SONAR', S.pings, D().pings, 10, '#8fe9ff', 'rgba(143,233,255,.4)');
+  row('LIFE', S.lives, D().lives, 16 + fs, '#7dff6e', 'rgba(125,255,110,.4)');
   // 右下：一番近い壁までの距離計
   const rr = Math.min(W, H) * 0.1, ox = W - rr - 16, oy = H - rr - 16, danger = S.near < 0.42;
   cx.strokeStyle = danger ? '#ff4f6d' : 'rgba(143,233,255,.8)'; cx.lineWidth = 2;
@@ -552,17 +663,82 @@ function effects(dt) {
 }
 
 // ===== 画面の切り替え =====
-const ov = $('ov'), ovh = $('ovh'), ovp = $('ovp'), go = $('go');
-let next = null;
-function show(title, cls, text, btn, fn) {
-  ovh.textContent = title; ovh.className = cls; ovp.textContent = text; go.textContent = btn;
-  ov.className = 'ov low'; ov.hidden = false; next = fn;
-  go.focus({ preventScroll: true });
+const ov = $('ov'), ovh = $('ovh'), ovp = $('ovp'), ovx = $('ovx'), go = $('go'), go2 = $('go2');
+const TITLE_HTML = ovp.innerHTML; // タイトルの説明文（HTMLに最初から書いてある固定の文なので innerHTML で戻してよい）
+let next = null, next2 = null;
+// 画面に重ねる案内を出す。o = { title, cls, text か html, extra, btn, fn, btn2, fn2, mode:'big'|'low'|'full', focus }
+function show(o) {
+  ovh.textContent = o.title; ovh.className = o.cls || '';
+  if (o.html) ovp.innerHTML = o.html; else ovp.textContent = o.text || '';
+  ovp.hidden = !o.html && !o.text;
+  ovx.innerHTML = o.extra || '';
+  go.textContent = o.btn || ''; go.hidden = !o.btn; next = o.fn || null;
+  go2.textContent = o.btn2 || ''; go2.hidden = !o.btn2; next2 = o.fn2 || null;
+  ov.className = 'ov' + (o.mode === 'low' ? ' low' : o.mode === 'big' ? ' big' : '');
+  ov.hidden = false;
+  (o.focus ? $(o.focus) : o.btn ? go : go2).focus({ preventScroll: true });
 }
 go.addEventListener('click', () => { audioInit(); next && next(); });
+go2.addEventListener('click', () => { audioInit(); next2 && next2(); });
 
+// --- 難易度の選択 ---
+function diffPicker() {
+  return '<div class="dif" role="radiogroup" aria-label="難易度">' +
+    Object.keys(DIFF).map(d => `<button type="button" role="radio" data-d="${d}" aria-checked="${d === S.diff}">${DIFF[d].name}</button>`).join('') +
+    `</div><p class="dd" id="dd">${D().desc}</p>`;
+}
+function setDiff(d) {
+  if (!DIFF[d] || S.mode !== 'title') return;
+  S.diff = d; S.lives = D().lives; save('nami-meikyu-diff', d);
+  ovx.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-checked', b.dataset.d === d));
+  if ($('dd')) $('dd').textContent = D().desc;
+  setupStage(); // 背景のデモ迷路も選んだ難易度のものにする
+}
+// 案内の中身はあとから差し替わるので、クリックは親要素でまとめて受け取る（イベント委任）
+ovx.addEventListener('click', e => {
+  const b = e.target.closest('[data-d]'); if (b) setDiff(b.dataset.d);
+  const t = e.target.closest('[data-tab]'); if (t) showRanking(t.dataset.tab);
+});
+ovx.addEventListener('submit', e => { e.preventDefault(); register(); });
+
+// --- タイトル・ランキング・ゲームオーバー ---
+function title() {
+  S.mode = 'title'; S.stage = 1; S.score = 0; S.lives = D().lives; S.seed = Math.floor(Math.random() * 1e9);
+  setupStage();
+  show({ title: '波の迷宮', html: TITLE_HTML, extra: diffPicker(), btn: '潜航開始', fn: newRun, btn2: 'ランキング', fn2: () => showRanking(S.diff), mode: 'big' });
+}
+function newRun() {
+  S.stage = 1; S.score = 0; S.lives = D().lives; S.seed = Math.floor(Math.random() * 1e9);
+  setupStage(); play();
+}
+function showRanking(d, hi = -1) {
+  S.mode = 'title';
+  const tabs = '<div class="tabs" role="tablist" aria-label="難易度">' +
+    Object.keys(DIFF).map(k => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === d}">${DIFF[k].name}</button>`).join('') + '</div>';
+  show({ title: 'ランキング', extra: tabs + rankTable(d, hi), btn: 'タイトルへ', fn: title, mode: 'full' });
+}
+function gameOver() {
+  const pos = rankPos(S.diff, S.score);
+  const sum = `${D().name}・ステージ ${S.stage} まで到達・スコア ${S.score.toLocaleString()} 点`;
+  if (pos >= 0) {
+    const form = `<form class="nf" id="nf"><label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="nickname" required value="${esc(load('nami-meikyu-name', ''))}"><button>登録</button></form>`;
+    show({ title: `ゲームオーバー　ランキング ${pos + 1} 位！`, cls: 'bad', text: sum, extra: form, btn2: '登録しない', fn2: () => showRanking(S.diff), mode: 'low', focus: 'nm' });
+  } else {
+    show({ title: 'ゲームオーバー', cls: 'bad', text: sum, btn: 'ランキングを見る', fn: () => showRanking(S.diff), btn2: 'タイトルへ', fn2: title, mode: 'low' });
+  }
+}
+function register() {
+  const n = $('nm').value.trim().slice(0, 10) || '名無し';
+  save('nami-meikyu-name', n);
+  const d = new Date(), date = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
+  const i = addRank(S.diff, { n, s: S.score, st: S.stage, d: date });
+  renderRankSection(S.diff, i);
+  showRanking(S.diff, i);
+}
+
+// --- プレイ中のできごと ---
 function play() {
-  ov.hidden = true; go.blur();
+  ov.hidden = true; go.blur(); go2.blur();
   S.mode = 'play'; S.introT = 0; S.modeT = 0;
   tx.clearRect(0, 0, W, H); sfx.go(); ui();
 }
@@ -570,11 +746,21 @@ function ping() {
   if (S.mode !== 'play' || S.pings <= 0 || (S.ping >= 0 && S.ping < 1)) return;
   S.pings--; S.ping = 0; sfx.ping(); ui();
 }
+// かんたん用：壁に当たったときの演出と残機−1（押し戻しは呼び出し側で行う）。直後の0.5秒は減らない
+function bump() {
+  S.lives--; S.inv = 0.5; S.shake = .6; S.flash = { c: '#ff4f6d', t: .6 };
+  burst(W / 2, H * .46, '#ff4f6d', 30, 220); popText('ゴツン！ 残機 −1', '#ff4f6d'); sfx.bump(); ui();
+}
 function crash(msg) {
+  S.lives = Math.max(0, S.lives - 1);
   S.mode = 'crash'; S.modeT = 0; S.shake = 1; S.flash = { c: '#ff4f6d', t: 1 }; S.ping = -1;
   burst(W / 2, H * .46, '#ff4f6d', 70, 340); burst(W / 2, H * .46, '#ffe9a8', 30, 200);
   hum(1, false, 0); sfx.crash();
-  S.msg = msg;
+  S.msg = msg; ui();
+}
+function afterCrash() {
+  if (S.lives <= 0) return gameOver();
+  show({ title: S.msg, cls: 'bad', text: `ステージ ${S.stage}・${S.time.toFixed(1)} 秒。残機あと ${S.lives}。黄色い線があなたの通った道です。`, btn: 'もう一度潜る', fn: () => { setupStage(); play(); }, mode: 'low' });
 }
 function clear() {
   S.mode = 'clear'; S.modeT = 0; S.flash = { c: '#7dff6e', t: 1 }; S.ping = -1;
@@ -582,7 +768,8 @@ function clear() {
   hum(1, false, 0); sfx.clear();
   // スコア：速さ＋結晶＋残りソナー。ランクは迷路の広さに応じた目安タイムと比べる
   const cells = ((G.w - 1) / 2) * ((G.h - 1) / 2), par = cells * 2.2, r = S.time / par;
-  const base = Math.max(100, Math.round(1000 * Math.min(1.5, par / Math.max(1, S.time)) / 1.5)), bonus = S.got * 200 + S.pings * 50, total = base + bonus;
+  const base = Math.max(100, Math.round(1000 * Math.min(1.5, par / Math.max(1, S.time)) / 1.5)), bonus = S.got * 200 + S.pings * 50;
+  const total = Math.round((base + bonus) * D().mult); // 難易度の倍率をかける
   const rank = r <= .7 && S.got === items.length ? 'S' : r <= 1 ? 'A' : r <= 1.7 ? 'B' : 'C';
   S.score += total;
   S.result = { rank, total, nb: saveBest(S.stage, S.time) };
@@ -596,10 +783,11 @@ function frame(now) {
   let v = 0, turn = 0;
   if (S.mode === 'play') {
     S.introT += dt;
-    turn = K.r - K.l; P.a += turn * 2.3 * dt;
+    const px = P.x, py = P.y; // 動く前の位置（かんたんで押し戻すときに使う）
+    turn = K.r - K.l; P.a += turn * D().turn * dt;
     v = K.u - K.d;
     if (v) {
-      P.x += Math.cos(P.a) * v * 1.7 * dt; P.y += Math.sin(P.a) * v * 1.7 * dt;
+      P.x += Math.cos(P.a) * v * D().speed * dt; P.y += Math.sin(P.a) * v * D().speed * dt;
       const t = P.trail[P.trail.length - 1];
       if (Math.hypot(t[0] - P.x, t[1] - P.y) > 0.15) P.trail.push([P.x, P.y]);
     }
@@ -615,10 +803,22 @@ function frame(now) {
     // 心臓の音：壁に近いほど速く
     if (S.near < 0.6) { S.beat += dt; if (S.beat > 0.25 + S.near * 1.3) { S.beat = 0; sfx.beat(); } } else S.beat = 9;
     let fc = 0; foes.forEach(f => fc = Math.max(fc, Math.max(0, 1 - Math.hypot(f.x - P.x, f.y - P.y) / 4)));
-    if (hits(P.x, P.y)) crash('壁に衝突！');
-    else if (foes.some(f => Math.hypot(f.x - P.x, f.y - P.y) < 0.42)) crash('クラゲに触れた！');
-    else if (Math.floor(P.x) === G.gx && Math.floor(P.y) === G.gy) clear();
-    else hum(cast(P.x, P.y, P.a).d, kind[N >> 1] === 1, fc);
+    if (S.inv > 0) S.inv -= dt;
+    const hit = hits(P.x, P.y);
+    if (hit && D().bump) {
+      // かんたん：壁の中には入らず、直前の位置へ押し戻す。
+      // 壁に触れ続けている間は「1回の衝突」と数え、離れてから再び当たったときだけ残機を減らす
+      P.x = px; P.y = py;
+      const first = !S.touch && S.inv <= 0; S.touch = true;
+      if (first) { if (S.lives > 1) bump(); else crash('壁に衝突！'); }
+    }
+    if (S.mode === 'play') {
+      if (!hit) S.touch = false;
+      if (hit && !D().bump) crash('壁に衝突！');
+      else if (foes.some(f => Math.hypot(f.x - P.x, f.y - P.y) < 0.42)) crash('クラゲに触れた！');
+      else if (Math.floor(P.x) === G.gx && Math.floor(P.y) === G.gy) clear();
+      else hum(cast(P.x, P.y, P.a).d, kind[N >> 1] === 1, fc);
+    }
   } else if (S.mode === 'title') {
     P.a += dt * 0.35; turn = 0.35 / 2.3; foes.forEach(f => moveFoe(f, dt));
   }
@@ -633,7 +833,7 @@ function frame(now) {
   } else if (S.mode === 'crash') {
     if (S.modeT < 0.9) { scan(); drawWave({ noise: Math.min(1, S.modeT / 0.6) }); hud(); glitch(1 - S.modeT / 0.9); }
     else {
-      if (!S.shown) { S.shown = true; show(S.msg, 'bad', `ステージ ${S.stage}・${S.time.toFixed(1)} 秒で力尽きました。黄色い線があなたの通った道です。`, 'もう一度潜る', () => { setupStage(); play(); }); }
+      if (!S.shown) { S.shown = true; afterCrash(); }
       drawMap((S.modeT - 0.9) / 1.8, true);
     }
   } else if (S.mode === 'clear') {
@@ -647,7 +847,8 @@ function frame(now) {
     } else {
       if (!S.shown) {
         S.shown = true; const r = S.result;
-        show(`ステージ ${S.stage} クリア！ ランク ${r.rank}`, 'ok', `タイム ${S.time.toFixed(1)} 秒・結晶 ${S.got}/${items.length}・残りソナー ${S.pings}　＋${r.total} 点${r.nb ? '（ベスト更新）' : ''}`, 'さらに深く', () => { S.stage++; setupStage(); play(); });
+        const mul = D().mult !== 1 ? `（×${D().mult}）` : '';
+        show({ title: `ステージ ${S.stage} クリア！ ランク ${r.rank}`, cls: 'ok', text: `タイム ${S.time.toFixed(1)} 秒・結晶 ${S.got}/${items.length}・残りソナー ${S.pings}　＋${r.total} 点${mul}${r.nb ? '（ベスト更新）' : ''}`, btn: 'さらに深く', fn: () => { S.stage++; setupStage(); play(); }, mode: 'low' });
         ui();
       }
       drawMap((S.modeT - 1.1) / 1.8, false);
@@ -661,11 +862,16 @@ function frame(now) {
 // ===== 入力 =====
 const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
 addEventListener('keydown', e => {
+  if (e.target.closest?.('input,textarea')) return; // 名前の入力中はゲームの操作をしない
   if (map[e.code]) { K[map[e.code]] = 1; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
-  if (e.code === 'Space' || e.code === 'Enter') {
-    if (!ov.hidden) { if (document.activeElement !== go) { e.preventDefault(); go.click(); } }
-    else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ping(); }
-  }
+  if (!ov.hidden) {
+    // タイトルでは 1〜3 キーでも難易度を選べる
+    if (S.mode === 'title' && /^Digit[1-3]$/.test(e.code) && ovx.querySelector('[data-d]')) setDiff(Object.keys(DIFF)[+e.code.slice(5) - 1]);
+    // ボタン以外にフォーカスがあるときは Space / Enter でメインのボタンを押す
+    if ((e.code === 'Space' || e.code === 'Enter') && !document.activeElement?.closest?.('#ov button')) {
+      e.preventDefault(); (go.hidden ? go2 : go).click();
+    }
+  } else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ping(); }
 });
 addEventListener('keyup', e => { if (map[e.code]) K[map[e.code]] = 0; });
 addEventListener('blur', () => { K.u = K.d = K.l = K.r = 0; });
@@ -687,14 +893,20 @@ $('snd').addEventListener('click', e => {
 const ro = new ResizeObserver(size);
 ro.observe(cv);
 function start(d) {
-  S.stage = d.stage || 1; S.score = d.score || 0;
-  S.seed = d.seed || Math.floor(Math.random() * 1e9);
-  size(); setupStage();
-  if (S.stage > 1) ovp.textContent = `ステージ ${S.stage} から再開します。` + ovp.textContent;
-  next = () => { setupStage(); play(); };
+  // 難易度は「再読み込み前の状態」→「前回選んだもの」→「ふつう」の順に決める
+  const saved = load('nami-meikyu-diff', 'normal');
+  S.diff = DIFF[d.diff] ? d.diff : DIFF[saved] ? saved : 'normal';
+  size(); renderRankSection();
+  if ((d.stage > 1 || d.score > 0) && d.lives !== 0) {
+    // 遊んでいる途中でページが読み直されたら、続きから再開できるようにする
+    S.stage = d.stage || 1; S.score = d.score || 0; S.lives = d.lives || D().lives;
+    S.seed = d.seed || Math.floor(Math.random() * 1e9);
+    S.mode = 'title'; setupStage();
+    show({ title: '続きから', text: `${D().name}・ステージ ${S.stage}・スコア ${S.score.toLocaleString()} 点・残機 ${S.lives}`, btn: '再開', fn: play, btn2: 'タイトルへ', fn2: title, mode: 'full' });
+  } else title();
   requestAnimationFrame(frame);
 }
-window.claude?.hot?.snapshot?.(() => ({ stage: S.stage, seed: S.seed, score: S.score }));
+window.claude?.hot?.snapshot?.(() => ({ stage: S.stage, seed: S.seed, score: S.score, diff: S.diff, lives: S.lives }));
 window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
 }
 </script>
