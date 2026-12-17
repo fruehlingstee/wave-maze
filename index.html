@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>波の迷宮</title>
+<meta name="claude:search" content="見えない深海の迷路を、オシロスコープ風の画面に流れる波だけを頼りに進むブラウザゲーム。波の大きさで壁までの距離を読み、緑の波が示す出口を目指す。スペースキーのソナーで周囲を一瞬だけレーダーに映し、金色に光る結晶を集め、赤いノイズで映るクラゲを避ける。ソナー迷路、手探り迷路、深海探査ゲーム。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* 色：筐体（ケース）はテーマで変わり、画面（ブラウン管）は常に深海の暗さ */
+:root{color-scheme:light dark;
+  --bg:light-dark(#b4c3c2,#061219);--ink:light-dark(#11181c,#e4ecea);--mut:light-dark(#3f4d4b,#93a5a3);
+  --case:light-dark(#e6ebe8,#1f2a31);--case2:light-dark(#cdd5d2,#121a20);--edge:light-dark(#909c99,#34424c);
+  --key:light-dark(#f7f9f7,#26323a);--rivet:light-dark(#9aa6a3,#4a5964);
+  --scr:#03100e;--wave:#8fe9ff;--goal:#7dff6e;--gold:#ffd36b;--foe:#ff4f6d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+header,main{max-width:1000px;margin:0 auto;padding:0 16px}
+header{padding-top:28px;padding-bottom:16px}
+h1{font:900 44px/1.05 "Zen Kaku Gothic New",sans-serif;margin:0 0 8px;letter-spacing:.06em}
+header p{margin:0;color:var(--mut);max-width:40em}
+
+/* 筐体：金属っぽいグラデーション＋四隅のリベット */
+.dev{position:relative;background:linear-gradient(160deg,var(--case),var(--case2));border:1px solid var(--edge);border-radius:24px;padding:20px;box-shadow:0 24px 50px -24px #000a,inset 0 1px 0 #ffffff22}
+.dev::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:radial-gradient(circle at 11px 11px,var(--rivet) 3px,#0000 4px),radial-gradient(circle at calc(100% - 11px) 11px,var(--rivet) 3px,#0000 4px),
+  radial-gradient(circle at 11px calc(100% - 11px),var(--rivet) 3px,#0000 4px),radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),var(--rivet) 3px,#0000 4px)}
+.scr{position:relative;border-radius:16px;overflow:hidden;background:var(--scr);border:7px solid #090c0e;aspect-ratio:16/10;box-shadow:0 0 0 1px #ffffff14,0 0 40px -6px #8fe9ff40}
+.scr::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px),radial-gradient(ellipse at center,#0000 55%,#000b 100%);box-shadow:inset 0 0 50px #8fe9ff1a}
+canvas{display:block;width:100%;height:100%}
+
+/* 画面に重ねる案内（スタート・失敗・クリア） */
+.ov{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;gap:10px;padding:20px;color:#d9fbff;z-index:1;background:radial-gradient(ellipse at center,#03100ee6 30%,#03100eb3)}
+.ov.low{inset:auto 0 0 0;padding:14px;background:linear-gradient(#0000,#000d 38%)}
+.ov[hidden]{display:none}
+.ov h2{margin:0;font:900 clamp(26px,5vw,46px)/1.1 "Zen Kaku Gothic New",sans-serif;color:var(--wave);text-shadow:0 0 16px #8fe9ff99}
+.ov.big h2{font-size:clamp(40px,9vw,76px);letter-spacing:.08em;animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{text-shadow:0 0 30px #8fe9ffcc,0 0 4px #fff}}
+.ov.low h2{font-size:clamp(20px,3.6vw,30px)}
+.ov h2.bad{color:var(--foe);text-shadow:0 0 16px #ff4f6d99}
+.ov h2.ok{color:var(--goal);text-shadow:0 0 16px #7dff6e99}
+.ov p{margin:0;max-width:38em;color:#b8d6da;font-size:15px}
+.ov button{font:700 18px "Zen Kaku Gothic New",sans-serif;color:#03100e;background:var(--wave);border:0;border-radius:999px;padding:10px 34px;min-height:46px;cursor:pointer;box-shadow:0 0 22px #8fe9ff77;transition:transform .15s}
+.ov button:hover{transform:scale(1.05)}
+.ov button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--goal);outline-offset:2px}
+
+/* 計器パネル */
+.panel{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.m{display:flex;flex-direction:column;background:var(--key);border:1px solid var(--edge);border-radius:12px;padding:5px 14px;flex:1 1 104px}
+.m span{font-size:13px;color:var(--mut)}
+.m b{font:700 22px/1.25 "Chakra Petch",monospace;white-space:nowrap}
+.m small{font:500 13px "Chakra Petch",monospace;color:var(--mut);margin-left:6px}
+.lamps{display:flex;gap:6px;align-items:center;min-height:28px}
+.lamps i{width:14px;height:14px;border-radius:50%;background:light-dark(#c3cbc9,#17232a);border:1px solid var(--edge)}
+.lamps i.on{background:var(--wave);border-color:var(--wave);box-shadow:0 0 10px var(--wave)}
+.ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px}
+.knob{display:flex;flex-direction:column;font-size:13px;color:var(--mut);flex:1 1 200px}
+.knob input{width:100%;accent-color:#2fb6d6;height:28px}
+.tg{font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--edge);border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer}
+.tg[aria-pressed=false]{color:var(--mut)}
+
+/* スマホ用の操作ボタン */
+.pad{display:grid;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,58px);gap:8px;justify-content:center;margin-top:14px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad button{font:700 24px "Chakra Petch",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--edge);border-radius:14px;touch-action:none}
+.pad button.on{background:var(--wave);color:#03100e}
+.pad [data-k=u]{grid-column:2}.pad [data-k=l]{grid-column:1;grid-row:2}.pad [data-k=d]{grid-column:2;grid-row:2}.pad [data-k=r]{grid-column:3;grid-row:2}
+.pad [data-k=p]{grid-column:3;grid-row:1;font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--wave);border-color:var(--wave)}
+@media (hover:hover) and (pointer:fine){.pad{display:none}}
+@media(max-width:640px){.scr{aspect-ratio:4/3}.ov{gap:8px;padding:12px}.ov p{font-size:13px}h1{font-size:34px}.dev{padding:14px}}
+
+/* 遊び方 */
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:22px;margin:32px 0 12px}
+.how h3{margin:8px 0 2px;font-size:17px}
+.how p{margin:0;color:var(--mut);font-size:15px}
+.how svg{width:100%;height:64px;background:var(--scr);border-radius:12px}
+.keys{margin:0 0 44px;color:var(--mut)}
+kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink);border:1px solid var(--edge);border-radius:5px;padding:0 6px;margin:0 2px}
+.ov kbd{background:#1b2b30;color:#d9fbff;border-color:#3d5a62}
+@media (prefers-reduced-motion:reduce){.ov.big h2{animation:none}.ov button{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>波の迷宮</h1>
+  <p>深海に沈んだ見えない迷路。画面を流れる波のゆらぎだけを頼りに、緑の出口までたどり着きましょう。潜るほど迷路は広く、危険になります。</p>
+</header>
+<main>
+  <section class="dev" aria-label="ゲーム画面">
+    <div class="scr">
+      <canvas id="cv" aria-label="ソナーの波形"></canvas>
+      <div class="ov big" id="ov">
+        <h2 id="ovh">波の迷宮</h2>
+        <p id="ovp"><kbd>↑</kbd><kbd>↓</kbd> 前後　<kbd>←</kbd><kbd>→</kbd> 旋回　<kbd>Space</kbd> ソナー。大きな波は壁が近い印、緑の波の先に出口。金のきらめきは結晶、赤いノイズはクラゲ。壁に触れたら即アウト。</p>
+        <button id="go">潜航開始</button>
+      </div>
+    </div>
+    <div class="panel">
+      <div class="m"><span>ステージ</span><b><span id="st">1</span><small id="dp">深度 120m</small></b></div>
+      <div class="m"><span>タイム</span><b id="tm">0.0</b></div>
+      <div class="m"><span>スコア</span><b id="sc">0</b></div>
+      <div class="m"><span>結晶</span><b id="gm">0/0</b></div>
+      <div class="m"><span>ソナー</span><div class="lamps" id="lp"></div></div>
+      <div class="m"><span>ベスト</span><b id="bs">—</b></div>
+    </div>
+    <div class="ctl">
+      <label class="knob">波の細かさ<input id="fq" type="range" min="4" max="40" value="16"></label>
+      <button class="tg" id="snd" aria-pressed="true">音 ON</button>
+    </div>
+    <div class="pad" id="pad" aria-label="操作ボタン">
+      <button data-k="u" aria-label="前進">↑</button>
+      <button data-k="p" aria-label="ソナーを打つ">ソナー</button>
+      <button data-k="l" aria-label="左に旋回">←</button>
+      <button data-k="d" aria-label="後退">↓</button>
+      <button data-k="r" aria-label="右に旋回">→</button>
+    </div>
+  </section>
+
+  <section class="how" aria-label="波の読み方">
+    <div>
+      <svg viewBox="0 0 200 64" preserveAspectRatio="none"><path d="M0 32 Q5 4 10 32 T20 32 T30 32 T40 32 T50 32 T60 32 Q65 22 70 32 T80 32 T90 32 T100 32 T110 32 T120 32 T130 32 Q135 4 140 32 T150 32 T160 32 T170 32 T180 32 T190 32 T200 32" fill="none" stroke="#8fe9ff" stroke-width="2"/><line x1="100" y1="0" x2="100" y2="64" stroke="#8fe9ff44"/></svg>
+      <h3>大きな波は壁が近い</h3>
+      <p>画面の左端が左、中央が正面、右端が右。振れ幅が大きい方向ほど壁がすぐそこにあります。</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 200 64" preserveAspectRatio="none"><path d="M0 32 Q5 14 10 32 T20 32 T30 32 T40 32 T50 32 T60 32 T70 32" fill="none" stroke="#8fe9ff" stroke-width="2"/><path d="M70 32 Q75 26 80 32 T90 32 T100 32 T110 32 T120 32 T130 32" fill="none" stroke="#7dff6e" stroke-width="2.5"/><path d="M130 32 Q135 14 140 32 T150 32 T160 32 T170 32 T180 32 T190 32 T200 32" fill="none" stroke="#8fe9ff" stroke-width="2"/></svg>
+      <h3>緑の波の先に出口</h3>
+      <p>出口までまっすぐ見通せる方向だけ、波が緑に光ります。</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 200 64" preserveAspectRatio="none"><path d="M0 32 Q5 18 10 32 T20 32 T30 32 T40 32 T50 32 T60 32 T70 32" fill="none" stroke="#8fe9ff" stroke-width="2"/><path d="M70 32 Q72 8 74 32 T78 32 T82 32 T86 32 T90 32 T94 32 T98 32 T102 32 T106 32 T110 32 T114 32 T118 32 T122 32 T126 32 T130 32" fill="none" stroke="#ffd36b" stroke-width="2.5"/><path d="M130 32 Q135 18 140 32 T150 32 T160 32 T170 32 T180 32 T190 32 T200 32" fill="none" stroke="#8fe9ff" stroke-width="2"/></svg>
+      <h3>金のきらめきは結晶</h3>
+      <p>拾うとソナーが1回増え、クリア時のスコアにも加算されます。</p>
+    </div>
+    <div>
+      <svg viewBox="0 0 200 64" preserveAspectRatio="none"><path d="M0 32 Q5 22 10 32 T20 32 T30 32 T40 32 T50 32 T60 32 T70 32" fill="none" stroke="#8fe9ff" stroke-width="2"/><polyline points="70,32 75,20 79,44 84,14 88,50 93,24 97,46 102,10 106,40 111,22 115,52 120,26 125,38 130,32" fill="none" stroke="#ff4f6d" stroke-width="2.5"/><path d="M130 32 Q135 22 140 32 T150 32 T160 32 T170 32 T180 32 T190 32 T200 32" fill="none" stroke="#8fe9ff" stroke-width="2"/></svg>
+      <h3>赤いノイズはクラゲ</h3>
+      <p>ステージ3から通路をただよいます。触れたらアウト。近くにいると雑音が聞こえます。</p>
+    </div>
+  </section>
+  <p class="keys"><kbd>Space</kbd> ソナーは、周囲の壁を円いレーダーに数秒だけ映します。各ステージ2回まで。結晶を拾うと1回ずつ増えます。</p>
+</main>
+
+<script>
+{
+// ===== 画面の準備 =====
+const $ = id => document.getElementById(id);
+const cv = $('cv'), cx = cv.getContext('2d');
+const tc = document.createElement('canvas'), tx = tc.getContext('2d'); // 波の残像を描く裏キャンバス
+let W = 0, H = 0, DPR = 1;
+function size() {
+  DPR = Math.min(devicePixelRatio || 1, 2);
+  W = cv.clientWidth; H = cv.clientHeight;
+  for (const c of [cv, tc]) { c.width = Math.max(1, W * DPR); c.height = Math.max(1, H * DPR); }
+  cx.setTransform(DPR, 0, 0, DPR, 0, 0); tx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  bubbles = Array.from({ length: 46 }, () => newBubble(true));
+}
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const COL = ['#8fe9ff', '#7dff6e', '#ffd36b', '#ff4f6d']; // 0:壁 1:出口 2:結晶 3:クラゲ
+
+// ===== 状態 =====
+const S = { stage: 1, seed: 1, score: 0, mode: 'title', time: 0, t: 0, modeT: 0, introT: 9,
+  pings: 2, ping: -1, got: 0, shake: 0, near: 9, beat: 0, flash: null, shown: false };
+const P = { x: 1.5, y: 1.5, a: 0, trail: [] };
+const K = { u: 0, d: 0, l: 0, r: 0 };
+let G = null, items = [], foes = [], parts = [], texts = [], bubbles = [];
+const FOV = Math.PI * 0.9, N = 160, R = 0.2;
+const amp = new Float32Array(N), kind = new Uint8Array(N);
+
+// 同じシード値なら同じ迷路になる乱数
+function rng(s) {
+  return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+const DIR = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+// 穴掘り法で迷路を作る（1=壁, 0=通路）
+function makeMaze(n, m, r) {
+  const w = 2 * n + 1, h = 2 * m + 1;
+  const g = Array.from({ length: h }, () => Array(w).fill(1));
+  const st = [[0, 0]]; g[1][1] = 0;
+  while (st.length) {
+    const [x, y] = st[st.length - 1];
+    const nb = DIR.filter(([dx, dy]) => { const nx = x + dx, ny = y + dy; return nx >= 0 && ny >= 0 && nx < n && ny < m && g[2 * ny + 1][2 * nx + 1] === 1; });
+    if (!nb.length) { st.pop(); continue; }
+    const [dx, dy] = nb[Math.floor(r() * nb.length)];
+    g[2 * y + 1 + dy][2 * x + 1 + dx] = 0; g[2 * (y + dy) + 1][2 * (x + dx) + 1] = 0;
+    st.push([x + dx, y + dy]);
+  }
+  return { g, w, h, gx: w - 2, gy: h - 2 };
+}
+
+// ステージの準備：迷路・結晶・クラゲを配置
+function setupStage() {
+  const n = Math.min(S.stage + 2, 14), m = Math.min(S.stage + 1, 10);
+  const r = rng(S.seed * 7919 + S.stage * 104729);
+  G = makeMaze(n, m, r);
+  P.x = 1.5; P.y = 1.5; P.a = G.g[1][2] === 0 ? 0 : Math.PI / 2; P.trail = [[P.x, P.y]];
+  Object.assign(S, { time: 0, pings: 2, ping: -1, got: 0, shake: 0, flash: null, shown: false });
+  const cells = [];
+  for (let y = 1; y < G.h; y += 2) for (let x = 1; x < G.w; x += 2)
+    if (!(x === 1 && y === 1) && !(x === G.gx && y === G.gy)) cells.push([x, y]);
+  shuffle(cells, r);
+  const open = (x, y) => DIR.filter(([dx, dy]) => G.g[y + dy][x + dx] === 0).length;
+  const dead = cells.filter(([x, y]) => open(x, y) === 1), rest = cells.filter(([x, y]) => open(x, y) !== 1);
+  // 結晶は行き止まりを優先して置く（寄り道するか迷わせるため）
+  items = [...dead, ...rest].slice(0, Math.min(2 + Math.floor(S.stage / 2), 6)).map(([x, y]) => ({ x: x + .5, y: y + .5, on: true }));
+  const nf = S.stage >= 3 ? Math.min(Math.floor((S.stage - 1) / 2), 4) : 0;
+  const far = cells.filter(([x, y]) => Math.hypot(x - 1, y - 1) > 5);
+  foes = far.slice(0, nf).map(([x, y]) => ({ x: x + .5, y: y + .5, tx: x, ty: y, px: -1, py: -1 }));
+  ui();
+}
+
+// ===== パネル表示 =====
+function best() { try { return JSON.parse(localStorage.getItem('nami-meikyu-best')) || {}; } catch (e) { return {}; } }
+function saveBest(st, t) {
+  const b = best();
+  if (!b[st] || t < b[st]) { b[st] = t; try { localStorage.setItem('nami-meikyu-best', JSON.stringify(b)); } catch (e) {} return true; }
+  return false;
+}
+function ui() {
+  $('st').textContent = S.stage;
+  $('dp').textContent = `深度 ${S.stage * 120}m`;
+  $('sc').textContent = S.score.toLocaleString();
+  $('gm').textContent = `${S.got}/${items.length}`;
+  $('lp').innerHTML = Array.from({ length: Math.max(3, S.pings) }, (_, i) => `<i class="${i < S.pings ? 'on' : ''}"></i>`).join('');
+  const b = best()[S.stage];
+  $('bs').textContent = b ? b.toFixed(1) : '—';
+}
+
+// ===== 探査線（レイキャスト） =====
+function cast(px, py, a) {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  let mx = Math.floor(px), my = Math.floor(py);
+  const ddx = Math.abs(1 / dx), ddy = Math.abs(1 / dy);
+  let sx, sy, ax, ay;
+  if (dx < 0) { sx = -1; ax = (px - mx) * ddx; } else { sx = 1; ax = (mx + 1 - px) * ddx; }
+  if (dy < 0) { sy = -1; ay = (py - my) * ddy; } else { sy = 1; ay = (my + 1 - py) * ddy; }
+  let goal = false, d = 0;
+  for (let i = 0; i < 80; i++) {
+    if (ax < ay) { d = ax; ax += ddx; mx += sx; } else { d = ay; ay += ddy; my += sy; }
+    if (mx === G.gx && my === G.gy) goal = true;
+    if (G.g[my]?.[mx] !== 0) return { d, goal };
+  }
+  return { d: 80, goal };
+}
+const close = d => 1 / (1 + (d * 0.55) ** 1.6); // 距離→波の大きさ
+
+// 視野全体を調べて、方向ごとの「近さ」と「何が見えるか」を amp / kind に入れる
+function scan() {
+  for (let i = 0; i < N; i++) {
+    const r = cast(P.x, P.y, P.a + (i / (N - 1) - 0.5) * FOV);
+    amp[i] = close(r.d); kind[i] = r.goal ? 1 : 0;
+  }
+  const mark = (o, k) => {
+    const dx = o.x - P.x, dy = o.y - P.y, d = Math.hypot(dx, dy);
+    if (d < 0.05) return;
+    let rel = Math.atan2(dy, dx) - P.a; rel = Math.atan2(Math.sin(rel), Math.cos(rel));
+    const hw = Math.atan2(0.3, d);
+    if (Math.abs(rel) - hw > FOV / 2) return;
+    if (cast(P.x, P.y, P.a + rel).d < d - 0.25) return; // 壁の向こうは映らない
+    const toI = v => (v / FOV + 0.5) * (N - 1), c = close(d);
+    const ic = Math.round(toI(rel));
+    const i0 = Math.max(0, Math.min(ic, Math.ceil(toI(rel - hw)))), i1 = Math.min(N - 1, Math.max(ic, Math.floor(toI(rel + hw))));
+    for (let i = i0; i <= i1; i++) { kind[i] = k; amp[i] = Math.max(amp[i], c); }
+  };
+  items.forEach(o => o.on && mark(o, 2));
+  foes.forEach(o => mark(o, 3));
+}
+
+// 円と壁マスの当たり判定
+function hits(x, y) {
+  for (let yy = Math.floor(y - R); yy <= Math.floor(y + R); yy++)
+    for (let xx = Math.floor(x - R); xx <= Math.floor(x + R); xx++) {
+      if (G.g[yy]?.[xx] === 0) continue;
+      const qx = Math.max(xx, Math.min(x, xx + 1)), qy = Math.max(yy, Math.min(y, yy + 1));
+      if ((x - qx) ** 2 + (y - qy) ** 2 < R * R) return true;
+    }
+  return false;
+}
+
+// クラゲ：通路のマスからマスへ、来た道以外をランダムに選んでただよう
+function moveFoe(f, dt) {
+  const sp = Math.min(0.55 + S.stage * 0.05, 1.15) * dt;
+  const gx = f.tx + .5, gy = f.ty + .5, dx = gx - f.x, dy = gy - f.y, d = Math.hypot(dx, dy);
+  if (d > sp) { f.x += dx / d * sp; f.y += dy / d * sp; return; }
+  f.x = gx; f.y = gy;
+  const nb = DIR.map(([a, b]) => [f.tx + a, f.ty + b]).filter(([x, y]) => G.g[y]?.[x] === 0 && !(x === 1 && y === 1) && !(x === G.gx && y === G.gy));
+  let ch = nb.filter(([x, y]) => !(x === f.px && y === f.py)); if (!ch.length) ch = nb;
+  if (ch.length) { f.px = f.tx; f.py = f.ty; [f.tx, f.ty] = ch[Math.floor(Math.random() * ch.length)]; }
+}
+
+// ===== 音 =====
+let ac = null, hm = null, hg = null, ng = null, nbuf = null, sound = true;
+function audioInit() {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    ac.resume();
+    if (hm) return;
+    hm = ac.createOscillator(); hg = ac.createGain(); hg.gain.value = 0;
+    hm.connect(hg).connect(ac.destination); hm.start();
+    nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    const ns = ac.createBufferSource(), bp = ac.createBiquadFilter();
+    ns.buffer = nbuf; ns.loop = true; bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 1.5;
+    ng = ac.createGain(); ng.gain.value = 0;
+    ns.connect(bp).connect(ng).connect(ac.destination); ns.start();
+  } catch (e) { ac = null; }
+}
+function note(f, t0, len, vol, type = 'sine', to) {
+  if (!ac || !sound) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + t0;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (to) o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len + 0.05);
+}
+function hiss(len, vol) {
+  if (!ac || !sound) return;
+  const s = ac.createBufferSource(), g = ac.createGain(), t = ac.currentTime;
+  s.buffer = nbuf; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  s.connect(g).connect(ac.destination); s.start(t); s.stop(t + len);
+}
+const sfx = {
+  ping() { [0, .32, .64, .96].forEach((t, i) => note(1150, t, .55, .16 * .5 ** i, 'sine', 880)); },
+  gem() { [988, 1319, 1760, 2093].forEach((f, i) => note(f, i * .055, .4, .09, 'triangle')); },
+  crash() { hiss(.7, .3); note(320, 0, .6, .16, 'sawtooth', 50); },
+  clear() { [523, 659, 784, 1047, 1319].forEach((f, i) => note(f, i * .09, .6, .09, 'triangle')); note(262, 0, 1.2, .06, 'sine'); },
+  beat() { note(72, 0, .16, .28, 'sine', 40); note(62, .15, .16, .2, 'sine', 36); },
+  go() { note(330, 0, .18, .07, 'square', 660); note(660, .12, .3, .06, 'triangle'); }
+};
+function hum(front, goal, foe) {
+  if (!hg) return;
+  const now = ac.currentTime, on = sound && S.mode === 'play';
+  hg.gain.setTargetAtTime(on ? 0.035 : 0, now, 0.05);
+  hm.frequency.setTargetAtTime(150 + close(front) * 620, now, 0.05);
+  const ty = goal ? 'triangle' : 'sine'; if (hm.type !== ty) hm.type = ty;
+  ng.gain.setTargetAtTime(on ? foe * 0.07 : 0, now, 0.1);
+}
+
+// ===== エフェクト（粒子・文字・泡） =====
+function burst(x, y, c, n, sp) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 7, v = sp * (0.3 + Math.random());
+    parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, l: 0.6 + Math.random() * 0.7, ml: 1.3, c, r: 1 + Math.random() * 2.5 });
+  }
+}
+function popText(s, c) { texts.push({ s, c, x: W / 2, y: H * 0.3, l: 1.4 }); }
+function newBubble(any) {
+  return { x: Math.random() * W, y: any ? Math.random() * H : H + 10, r: 1 + Math.random() * 3.5, s: 6 + Math.random() * 18, w: Math.random() * 6 };
+}
+function stepBubbles(dt, v, turn) {
+  for (const b of bubbles) {
+    b.y -= b.s * dt; b.x += Math.sin(S.t * 1.5 + b.w) * 4 * dt;
+    // 前進すると中心から広がり、旋回すると横に流れる（動いている感じを出す）
+    b.x += (b.x - W / 2) * v * dt * 0.9 - turn * dt * W * 0.55;
+    b.y += (b.y - H / 2) * v * dt * 0.9;
+    if (b.y < -10 || b.y > H + 12) Object.assign(b, newBubble(false));
+    if (b.x < -10) b.x += W + 20; else if (b.x > W + 10) b.x -= W + 20;
+  }
+}
+
+// ===== 描画 =====
+function bg() {
+  cx.fillStyle = '#03100e'; cx.fillRect(-30, -30, W + 60, H + 60);
+  cx.strokeStyle = 'rgba(143,233,255,.12)'; cx.lineWidth = 1;
+  for (const b of bubbles) { cx.beginPath(); cx.arc(b.x, b.y, b.r, 0, 7); cx.stroke(); }
+  cx.strokeStyle = 'rgba(143,233,255,.06)';
+  for (let i = 1; i < 10; i++) { const x = Math.round(W * i / 10) + .5; cx.beginPath(); cx.moveTo(x, 0); cx.lineTo(x, H); cx.stroke(); }
+  for (let i = 1; i < 8; i++) { const y = Math.round(H * i / 8) + .5; cx.beginPath(); cx.moveTo(0, y); cx.lineTo(W, y); cx.stroke(); }
+}
+
+// 波を裏キャンバスに重ね描きし、少しずつ消すことで残像を作る
+function drawWave(o) {
+  tx.globalCompositeOperation = 'destination-out';
+  tx.fillStyle = 'rgba(0,0,0,.38)'; tx.fillRect(0, 0, W, H);
+  tx.globalCompositeOperation = 'lighter';
+  const freq = +$('fq').value, ph = reduce ? 0 : S.t * 5, mid = H * 0.46, A = H * 0.34 * (o.dim ?? 1), nz = o.noise || 0;
+  const runs = []; let cur = null;
+  for (let px = 0; px <= W; px += 1.5) {
+    const f = px / W * (N - 1), i = Math.min(N - 2, Math.floor(f)), k = f - i;
+    const a = Math.max(0.04, amp[i] * (1 - k) + amp[i + 1] * k), kd = o.green ? 1 : kind[Math.round(f)];
+    let y = mid + a * A * Math.sin(px / W * freq * Math.PI * 2 + ph);
+    if (kd === 2) y += a * A * 0.22 * Math.sin(px * 0.7 + S.t * 30);        // 結晶：細かいきらめき
+    if (kd === 3) y += (Math.random() - 0.5) * a * A * 1.1;                  // クラゲ：ノイズ
+    if (nz) y += (Math.random() - 0.5) * H * 0.6 * nz;                        // 衝突時：全体が砂嵐に
+    if (!cur || cur.k !== kd) { cur = { k: kd, pts: cur ? [cur.pts[cur.pts.length - 1]] : [] }; runs.push(cur); }
+    cur.pts.push([px, y]);
+  }
+  tx.lineJoin = 'round';
+  for (const [lw, al] of [[10, .08], [4, .3], [1.6, .9]]) {
+    for (const r of runs) {
+      tx.globalAlpha = al; tx.lineWidth = lw; tx.strokeStyle = COL[r.k];
+      tx.beginPath(); r.pts.forEach(([x, y], j) => j ? tx.lineTo(x, y) : tx.moveTo(x, y)); tx.stroke();
+    }
+  }
+  tx.globalAlpha = 1; tx.globalCompositeOperation = 'source-over';
+  cx.drawImage(tc, 0, 0, W, H);
+}
+
+function hud() {
+  cx.strokeStyle = 'rgba(143,233,255,.2)'; cx.lineWidth = 1;
+  cx.beginPath(); cx.moveTo(W / 2 + .5, 0); cx.lineTo(W / 2 + .5, H); cx.stroke();
+  const fs = Math.max(13, W / 58);
+  cx.fillStyle = 'rgba(143,233,255,.6)';
+  cx.font = `500 ${fs}px "Zen Kaku Gothic New",sans-serif`; cx.textBaseline = 'bottom';
+  cx.textAlign = 'left'; cx.fillText('左', 12, H - 10);
+  cx.textAlign = 'center'; cx.fillText('正面', W / 2, H - 10);
+  cx.textAlign = 'right'; cx.fillText('右', W * 0.78, H - 10);
+  cx.textBaseline = 'top'; cx.font = `700 ${fs}px "Chakra Petch",monospace`;
+  cx.textAlign = 'left'; cx.fillText(`STAGE ${S.stage}  ${S.stage * 120}m`, 12, 10);
+  // 右上：ソナー残り
+  cx.textAlign = 'right'; cx.fillText('SONAR', W - 14 - Math.max(3, S.pings) * 14, 10);
+  for (let i = 0; i < Math.max(3, S.pings); i++) {
+    cx.beginPath(); cx.arc(W - 20 - i * 14, 10 + fs / 2, 4.5, 0, 7);
+    if (i < S.pings) { cx.fillStyle = '#8fe9ff'; cx.fill(); } else { cx.strokeStyle = 'rgba(143,233,255,.4)'; cx.stroke(); }
+  }
+  // 右下：一番近い壁までの距離計
+  const rr = Math.min(W, H) * 0.1, ox = W - rr - 16, oy = H - rr - 16, danger = S.near < 0.42;
+  cx.strokeStyle = danger ? '#ff4f6d' : 'rgba(143,233,255,.8)'; cx.lineWidth = 2;
+  cx.beginPath(); cx.arc(ox, oy, rr, 0, 7); cx.stroke();
+  cx.beginPath(); cx.arc(ox, oy, rr * 0.9 * Math.min(1, Math.max(0.06, (S.near - R) / 1.1)), 0, 7); cx.stroke();
+}
+
+// ソナー：周囲を円いレーダーに数秒だけ映す（自分の向きが常に上）
+function drawRadar() {
+  if (S.ping < 0) return;
+  const t = S.ping, al = t < .25 ? t / .25 : Math.max(0, 1 - (t - 2.2) / 1);
+  if (al <= 0) return;
+  const ox = W / 2, oy = H * 0.47, Rr = Math.min(W, H) * 0.42, RC = 3.6, sc = Rr / RC, front = Math.min(1, t / .7) * (RC + 1);
+  const th = -Math.PI / 2 - P.a, cs = Math.cos(th), sn = Math.sin(th);
+  const tr = (x, y) => { const dx = x - P.x, dy = y - P.y; return [ox + (dx * cs - dy * sn) * sc, oy + (dx * sn + dy * cs) * sc]; };
+  cx.save(); cx.globalAlpha = al;
+  cx.beginPath(); cx.arc(ox, oy, Rr, 0, 7); cx.fillStyle = 'rgba(2,14,14,.85)'; cx.fill();
+  cx.strokeStyle = 'rgba(143,233,255,.7)'; cx.lineWidth = 2; cx.stroke();
+  cx.clip();
+  cx.strokeStyle = 'rgba(143,233,255,.15)'; cx.lineWidth = 1;
+  for (let k = 1; k <= 3; k++) { cx.beginPath(); cx.arc(ox, oy, Rr * k / 3, 0, 7); cx.stroke(); }
+  for (let y = Math.floor(P.y - RC - 1); y <= Math.ceil(P.y + RC + 1); y++)
+    for (let x = Math.floor(P.x - RC - 1); x <= Math.ceil(P.x + RC + 1); x++) {
+      const v = G.g[y]?.[x]; if (v === undefined) continue;
+      const d = Math.hypot(x + .5 - P.x, y + .5 - P.y); if (d > front + .5) continue;
+      const isGoal = x === G.gx && y === G.gy; if (!v && !isGoal) continue;
+      cx.fillStyle = isGoal ? 'rgba(125,255,110,.8)' : `rgba(143,233,255,${0.65 - d * 0.08})`;
+      const p = [tr(x, y), tr(x + 1, y), tr(x + 1, y + 1), tr(x, y + 1)];
+      cx.beginPath(); p.forEach(([a, b], i) => i ? cx.lineTo(a, b) : cx.moveTo(a, b)); cx.closePath(); cx.fill();
+    }
+  const dot = (o, c) => { if (Math.hypot(o.x - P.x, o.y - P.y) > front) return; const [a, b] = tr(o.x, o.y); cx.fillStyle = c; cx.shadowColor = c; cx.shadowBlur = 12; cx.beginPath(); cx.arc(a, b, Math.max(3, sc * .16), 0, 7); cx.fill(); cx.shadowBlur = 0; };
+  items.forEach(o => o.on && dot(o, '#ffd36b')); foes.forEach(o => dot(o, '#ff4f6d'));
+  // スイープ線と広がる波紋
+  const sw = t * 3.2;
+  cx.fillStyle = 'rgba(143,233,255,.1)'; cx.beginPath(); cx.moveTo(ox, oy); cx.arc(ox, oy, Rr, sw - .7, sw); cx.closePath(); cx.fill();
+  cx.strokeStyle = 'rgba(143,233,255,.6)'; cx.beginPath(); cx.moveTo(ox, oy); cx.lineTo(ox + Math.cos(sw) * Rr, oy + Math.sin(sw) * Rr); cx.stroke();
+  if (t < 1) { cx.strokeStyle = `rgba(200,250,255,${1 - t})`; cx.lineWidth = 3; cx.beginPath(); cx.arc(ox, oy, Math.min(1, t / .7) * Rr, 0, 7); cx.stroke(); }
+  cx.fillStyle = '#fff'; cx.beginPath(); cx.moveTo(ox, oy - 9); cx.lineTo(ox + 6, oy + 6); cx.lineTo(ox - 6, oy + 6); cx.closePath(); cx.fill();
+  cx.restore();
+}
+
+// 終了後の地図：上から浮かび上がり、通った道をなぞり直す
+function drawMap(p, crashed) {
+  const bot = ov.hidden ? 16 : ov.offsetHeight + 4;
+  const s = Math.min((W - 32) / G.w, (H - 16 - bot) / G.h), ox = (W - s * G.w) / 2, oy = 12;
+  const X = x => ox + x * s, Y = y => oy + y * s, rev = Math.min(1, p * 1.6);
+  for (let y = 0; y < G.h; y++) {
+    const ra = Math.min(1, Math.max(0, (rev - y / G.h) * 5)); if (!ra) continue;
+    cx.fillStyle = `rgba(143,233,255,${.5 * ra})`;
+    for (let x = 0; x < G.w; x++) if (G.g[y][x]) cx.fillRect(X(x), Y(y), s + .5, s + .5);
+  }
+  if (rev < 1) { const ly = Y(rev * G.h); cx.fillStyle = 'rgba(200,250,255,.8)'; cx.shadowColor = '#8fe9ff'; cx.shadowBlur = 14; cx.fillRect(X(0), ly - 1, G.w * s, 2); cx.shadowBlur = 0; }
+  cx.fillStyle = `rgba(125,255,110,${.65 + .35 * Math.sin(S.t * 6)})`; cx.fillRect(X(G.gx), Y(G.gy), s, s);
+  for (const o of items) {
+    const a = X(o.x), b = Y(o.y), r = Math.max(3, s * .25);
+    cx.beginPath(); cx.moveTo(a, b - r); cx.lineTo(a + r, b); cx.lineTo(a, b + r); cx.lineTo(a - r, b); cx.closePath();
+    if (o.on) { cx.fillStyle = '#ffd36b'; cx.fill(); } else { cx.strokeStyle = 'rgba(255,211,107,.5)'; cx.lineWidth = 1.5; cx.stroke(); }
+  }
+  for (const f of foes) { cx.fillStyle = '#ff4f6d'; cx.shadowColor = '#ff4f6d'; cx.shadowBlur = 10; cx.beginPath(); cx.arc(X(f.x), Y(f.y), Math.max(3, s * .28), 0, 7); cx.fill(); cx.shadowBlur = 0; }
+  const n = Math.max(1, Math.floor(P.trail.length * Math.min(1, Math.max(0, p - .2) / .8)));
+  cx.strokeStyle = '#ffe9a8'; cx.lineWidth = Math.max(1.5, s * .12); cx.lineJoin = 'round';
+  cx.beginPath(); P.trail.slice(0, n).forEach(([x, y], i) => i ? cx.lineTo(X(x), Y(y)) : cx.moveTo(X(x), Y(y)));
+  if (n >= P.trail.length) cx.lineTo(X(P.x), Y(P.y));
+  cx.stroke();
+  const [ex, ey] = n >= P.trail.length ? [P.x, P.y] : P.trail[n - 1];
+  const c = n >= P.trail.length ? (crashed ? '#ff4f6d' : '#7dff6e') : '#ffe9a8';
+  cx.fillStyle = c; cx.shadowColor = c; cx.shadowBlur = 12;
+  cx.beginPath(); cx.arc(X(ex), Y(ey), Math.max(3.5, s * R * 1.7), 0, 7); cx.fill(); cx.shadowBlur = 0;
+}
+
+// 衝突時の映像の乱れ：横帯をずらしてコピーする
+function glitch(k) {
+  if (reduce) return;
+  for (let i = 0; i < 7; i++) {
+    const bh = 4 + Math.random() * 28, by = Math.random() * (H - bh), off = (Math.random() - .5) * 60 * k;
+    cx.drawImage(cv, 0, by * DPR, cv.width, bh * DPR, off, by, W, bh);
+  }
+}
+
+function effects(dt) {
+  cx.globalCompositeOperation = 'lighter';
+  parts = parts.filter(p => (p.l -= dt) > 0);
+  for (const p of parts) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= 0.95; p.vy *= 0.95;
+    cx.globalAlpha = Math.min(1, p.l / p.ml * 1.5); cx.fillStyle = p.c;
+    cx.beginPath(); cx.arc(p.x, p.y, p.r, 0, 7); cx.fill();
+  }
+  cx.globalAlpha = 1; cx.globalCompositeOperation = 'source-over';
+  texts = texts.filter(t => (t.l -= dt) > 0);
+  cx.textAlign = 'center'; cx.textBaseline = 'middle';
+  for (const t of texts) {
+    cx.globalAlpha = Math.min(1, t.l); cx.fillStyle = t.c; cx.shadowColor = t.c; cx.shadowBlur = 14;
+    cx.font = `900 ${Math.max(20, W / 28)}px "Zen Kaku Gothic New",sans-serif`;
+    cx.fillText(t.s, t.x, t.y - (1.4 - t.l) * 40);
+  }
+  cx.shadowBlur = 0; cx.globalAlpha = 1;
+  if (S.flash) {
+    S.flash.t -= dt * 2.2;
+    if (S.flash.t <= 0) S.flash = null;
+    else { cx.globalAlpha = S.flash.t * .5; cx.fillStyle = S.flash.c; cx.fillRect(-30, -30, W + 60, H + 60); cx.globalAlpha = 1; }
+  }
+  // 壁が近いと画面のふちが赤く脈打つ
+  if (S.mode === 'play' && S.near < 0.55) {
+    const k = (0.55 - S.near) / 0.35, pu = reduce ? 1 : 0.6 + 0.4 * Math.sin(S.t * 12);
+    const g = cx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .7);
+    g.addColorStop(0, 'rgba(255,79,109,0)'); g.addColorStop(1, `rgba(255,79,109,${Math.min(.55, k * .55) * pu})`);
+    cx.fillStyle = g; cx.fillRect(0, 0, W, H);
+  }
+  // ステージ開始の文字（1文字ずつ表示）
+  if (S.mode === 'play' && S.introT < 2.4) {
+    const t = S.introT, al = Math.min(1, t / .25) * (t > 1.8 ? 1 - (t - 1.8) / .6 : 1);
+    const l1 = `STAGE ${S.stage}`, l2 = `深度 ${S.stage * 120}m`, n = Math.floor(t * 16);
+    cx.globalAlpha = al; cx.textAlign = 'center'; cx.textBaseline = 'middle';
+    cx.fillStyle = '#e6fdff'; cx.shadowColor = '#8fe9ff'; cx.shadowBlur = 22;
+    cx.font = `700 ${Math.max(30, W / 12)}px "Chakra Petch",monospace`;
+    cx.fillText(l1.slice(0, n), W / 2, H * .38);
+    cx.font = `700 ${Math.max(16, W / 34)}px "Zen Kaku Gothic New",sans-serif`;
+    cx.fillText(l2.slice(0, Math.max(0, n - l1.length)), W / 2, H * .38 + Math.max(36, W / 14));
+    cx.shadowBlur = 0; cx.globalAlpha = 1;
+  }
+}
+
+// ===== 画面の切り替え =====
+const ov = $('ov'), ovh = $('ovh'), ovp = $('ovp'), go = $('go');
+let next = null;
+function show(title, cls, text, btn, fn) {
+  ovh.textContent = title; ovh.className = cls; ovp.textContent = text; go.textContent = btn;
+  ov.className = 'ov low'; ov.hidden = false; next = fn;
+  go.focus({ preventScroll: true });
+}
+go.addEventListener('click', () => { audioInit(); next && next(); });
+
+function play() {
+  ov.hidden = true; go.blur();
+  S.mode = 'play'; S.introT = 0; S.modeT = 0;
+  tx.clearRect(0, 0, W, H); sfx.go(); ui();
+}
+function ping() {
+  if (S.mode !== 'play' || S.pings <= 0 || (S.ping >= 0 && S.ping < 1)) return;
+  S.pings--; S.ping = 0; sfx.ping(); ui();
+}
+function crash(msg) {
+  S.mode = 'crash'; S.modeT = 0; S.shake = 1; S.flash = { c: '#ff4f6d', t: 1 }; S.ping = -1;
+  burst(W / 2, H * .46, '#ff4f6d', 70, 340); burst(W / 2, H * .46, '#ffe9a8', 30, 200);
+  hum(1, false, 0); sfx.crash();
+  S.msg = msg;
+}
+function clear() {
+  S.mode = 'clear'; S.modeT = 0; S.flash = { c: '#7dff6e', t: 1 }; S.ping = -1;
+  burst(W / 2, H * .46, '#7dff6e', 80, 300); burst(W / 2, H * .46, '#ffffff', 30, 180);
+  hum(1, false, 0); sfx.clear();
+  // スコア：速さ＋結晶＋残りソナー。ランクは迷路の広さに応じた目安タイムと比べる
+  const cells = ((G.w - 1) / 2) * ((G.h - 1) / 2), par = cells * 2.2, r = S.time / par;
+  const base = Math.max(100, Math.round(1000 * Math.min(1.5, par / Math.max(1, S.time)) / 1.5)), bonus = S.got * 200 + S.pings * 50, total = base + bonus;
+  const rank = r <= .7 && S.got === items.length ? 'S' : r <= 1 ? 'A' : r <= 1.7 ? 'B' : 'C';
+  S.score += total;
+  S.result = { rank, total, nb: saveBest(S.stage, S.time) };
+}
+
+// ===== メインループ =====
+let last = performance.now();
+function frame(now) {
+  const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  S.t += dt; S.modeT += dt;
+  let v = 0, turn = 0;
+  if (S.mode === 'play') {
+    S.introT += dt;
+    turn = K.r - K.l; P.a += turn * 2.3 * dt;
+    v = K.u - K.d;
+    if (v) {
+      P.x += Math.cos(P.a) * v * 1.7 * dt; P.y += Math.sin(P.a) * v * 1.7 * dt;
+      const t = P.trail[P.trail.length - 1];
+      if (Math.hypot(t[0] - P.x, t[1] - P.y) > 0.15) P.trail.push([P.x, P.y]);
+    }
+    S.time += dt; $('tm').textContent = S.time.toFixed(1);
+    if (S.ping >= 0 && (S.ping += dt) > 3.3) S.ping = -1;
+    foes.forEach(f => moveFoe(f, dt));
+    S.near = 9; for (let i = 0; i < 24; i++) S.near = Math.min(S.near, cast(P.x, P.y, i / 24 * Math.PI * 2).d);
+    // 結晶を拾う
+    for (const o of items) if (o.on && Math.hypot(o.x - P.x, o.y - P.y) < 0.45) {
+      o.on = false; S.got++; S.pings++; sfx.gem();
+      burst(W / 2, H * .46, '#ffd36b', 50, 260); S.flash = { c: '#ffd36b', t: .6 }; popText('結晶 ＋1 ソナー', '#ffd36b'); ui();
+    }
+    // 心臓の音：壁に近いほど速く
+    if (S.near < 0.6) { S.beat += dt; if (S.beat > 0.25 + S.near * 1.3) { S.beat = 0; sfx.beat(); } } else S.beat = 9;
+    let fc = 0; foes.forEach(f => fc = Math.max(fc, Math.max(0, 1 - Math.hypot(f.x - P.x, f.y - P.y) / 4)));
+    if (hits(P.x, P.y)) crash('壁に衝突！');
+    else if (foes.some(f => Math.hypot(f.x - P.x, f.y - P.y) < 0.42)) crash('クラゲに触れた！');
+    else if (Math.floor(P.x) === G.gx && Math.floor(P.y) === G.gy) clear();
+    else hum(cast(P.x, P.y, P.a).d, kind[N >> 1] === 1, fc);
+  } else if (S.mode === 'title') {
+    P.a += dt * 0.35; turn = 0.35 / 2.3; foes.forEach(f => moveFoe(f, dt));
+  }
+  stepBubbles(dt, reduce ? 0 : Math.max(0, v), reduce ? 0 : turn);
+
+  S.shake = Math.max(0, S.shake - dt * 2.2);
+  const sh = reduce ? 0 : S.shake * 16;
+  cx.save(); cx.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
+  bg();
+  if (S.mode === 'play' || S.mode === 'title') {
+    scan(); drawWave({}); hud(); drawRadar();
+  } else if (S.mode === 'crash') {
+    if (S.modeT < 0.9) { scan(); drawWave({ noise: Math.min(1, S.modeT / 0.6) }); hud(); glitch(1 - S.modeT / 0.9); }
+    else {
+      if (!S.shown) { S.shown = true; show(S.msg, 'bad', `ステージ ${S.stage}・${S.time.toFixed(1)} 秒で力尽きました。黄色い線があなたの通った道です。`, 'もう一度潜る', () => { setupStage(); play(); }); }
+      drawMap((S.modeT - 0.9) / 1.8, true);
+    }
+  } else if (S.mode === 'clear') {
+    if (S.modeT < 1.1) {
+      scan(); drawWave({ green: true, dim: Math.max(0, 1 - S.modeT / 0.9) }); hud();
+      cx.lineWidth = 3;
+      for (let k = 0; k < 3; k++) {
+        const q = (S.modeT * 1.2 + k * .22) % 1; cx.strokeStyle = `rgba(125,255,110,${1 - q})`;
+        cx.beginPath(); cx.arc(W / 2, H * .46, q * Math.max(W, H) * .7, 0, 7); cx.stroke();
+      }
+    } else {
+      if (!S.shown) {
+        S.shown = true; const r = S.result;
+        show(`ステージ ${S.stage} クリア！ ランク ${r.rank}`, 'ok', `タイム ${S.time.toFixed(1)} 秒・結晶 ${S.got}/${items.length}・残りソナー ${S.pings}　＋${r.total} 点${r.nb ? '（ベスト更新）' : ''}`, 'さらに深く', () => { S.stage++; setupStage(); play(); });
+        ui();
+      }
+      drawMap((S.modeT - 1.1) / 1.8, false);
+    }
+  }
+  effects(dt);
+  cx.restore();
+  requestAnimationFrame(frame);
+}
+
+// ===== 入力 =====
+const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+addEventListener('keydown', e => {
+  if (map[e.code]) { K[map[e.code]] = 1; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
+  if (e.code === 'Space' || e.code === 'Enter') {
+    if (!ov.hidden) { if (document.activeElement !== go) { e.preventDefault(); go.click(); } }
+    else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ping(); }
+  }
+});
+addEventListener('keyup', e => { if (map[e.code]) K[map[e.code]] = 0; });
+addEventListener('blur', () => { K.u = K.d = K.l = K.r = 0; });
+for (const b of $('pad').querySelectorAll('button')) {
+  const k = b.dataset.k;
+  if (k === 'p') { b.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); ping(); }); continue; }
+  const on = e => { e.preventDefault(); K[k] = 1; b.classList.add('on'); b.setPointerCapture?.(e.pointerId); };
+  const off = () => { K[k] = 0; b.classList.remove('on'); };
+  b.addEventListener('pointerdown', on);
+  for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off);
+}
+$('snd').addEventListener('click', e => {
+  sound = !sound; audioInit();
+  e.currentTarget.setAttribute('aria-pressed', sound);
+  e.currentTarget.textContent = sound ? '音 ON' : '音 OFF';
+});
+
+// ===== 起動 =====
+const ro = new ResizeObserver(size);
+ro.observe(cv);
+function start(d) {
+  S.stage = d.stage || 1; S.score = d.score || 0;
+  S.seed = d.seed || Math.floor(Math.random() * 1e9);
+  size(); setupStage();
+  if (S.stage > 1) ovp.textContent = `ステージ ${S.stage} から再開します。` + ovp.textContent;
+  next = () => { setupStage(); play(); };
+  requestAnimationFrame(frame);
+}
+window.claude?.hot?.snapshot?.(() => ({ stage: S.stage, seed: S.seed, score: S.score }));
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
