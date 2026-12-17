@@ -200,9 +200,20 @@ function setupStage() {
   G = makeMaze(n, m, r);
   P.x = 1.5; P.y = 1.5; P.a = G.g[1][2] === 0 ? 0 : Math.PI / 2; P.trail = [[P.x, P.y]];
   Object.assign(S, { time: 0, pings: 2, ping: -1, got: 0, shake: 0, flash: null, shown: false });
+  // スタートから「ゴールを通らずに」行けるマスを幅優先探索で調べる。
+  // ゴールに入るとその場でクリアになるので、ゴールの奥のマスには結晶やクラゲを置かない
+  const reach = new Set(['1,1']), q = [[1, 1]];
+  while (q.length) {
+    const [x, y] = q.shift();
+    for (const [dx, dy] of DIR) {
+      const nx = x + dx, ny = y + dy, k = nx + ',' + ny;
+      if (G.g[ny]?.[nx] !== 0 || reach.has(k) || (nx === G.gx && ny === G.gy)) continue;
+      reach.add(k); q.push([nx, ny]);
+    }
+  }
   const cells = [];
   for (let y = 1; y < G.h; y += 2) for (let x = 1; x < G.w; x += 2)
-    if (!(x === 1 && y === 1) && !(x === G.gx && y === G.gy)) cells.push([x, y]);
+    if (!(x === 1 && y === 1) && reach.has(x + ',' + y)) cells.push([x, y]);
   shuffle(cells, r);
   const open = (x, y) => DIR.filter(([dx, dy]) => G.g[y + dy][x + dx] === 0).length;
   const dead = cells.filter(([x, y]) => open(x, y) === 1), rest = cells.filter(([x, y]) => open(x, y) !== 1);
