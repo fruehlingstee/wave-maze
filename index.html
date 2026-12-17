@@ -24,11 +24,12 @@ h1{font:900 44px/1.05 "Zen Kaku Gothic New",sans-serif;margin:0 0 8px;letter-spa
 header p{margin:0;color:var(--mut);max-width:40em}
 
 /* 筐体：金属っぽいグラデーション＋四隅のリベット */
-.dev{position:relative;background:linear-gradient(160deg,var(--case),var(--case2));border:1px solid var(--edge);border-radius:24px;padding:20px;box-shadow:0 24px 50px -24px #000a,inset 0 1px 0 #ffffff22}
+.dev{position:relative;background:linear-gradient(160deg,var(--case),var(--case2));border:1px solid var(--edge);border-radius:24px;padding:20px;box-shadow:0 24px 50px -24px #000a,inset 0 1px 0 #ffffff22;scroll-margin-top:6px}
 .dev::before{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
   background:radial-gradient(circle at 11px 11px,var(--rivet) 3px,#0000 4px),radial-gradient(circle at calc(100% - 11px) 11px,var(--rivet) 3px,#0000 4px),
   radial-gradient(circle at 11px calc(100% - 11px),var(--rivet) 3px,#0000 4px),radial-gradient(circle at calc(100% - 11px) calc(100% - 11px),var(--rivet) 3px,#0000 4px)}
-.scr{position:relative;border-radius:16px;overflow:hidden;background:var(--scr);border:7px solid #090c0e;aspect-ratio:16/10;box-shadow:0 0 0 1px #ffffff14,0 0 40px -6px #8fe9ff40}
+/* 画面は 16:10。ただしウィンドウが低いときは、はみ出さないよう高さを抑える（ゲームはどんな縦横比でも描ける） */
+.scr{position:relative;border-radius:16px;overflow:hidden;background:var(--scr);border:7px solid #090c0e;aspect-ratio:16/10;max-height:calc(100svh - 28px);min-height:220px;box-shadow:0 0 0 1px #ffffff14,0 0 40px -6px #8fe9ff40}
 .scr::after{content:"";position:absolute;inset:0;pointer-events:none;
   background:repeating-linear-gradient(#0000 0 2px,#0003 2px 3px),radial-gradient(ellipse at center,#0000 55%,#000b 100%);box-shadow:inset 0 0 50px #8fe9ff1a}
 canvas{display:block;width:100%;height:100%}
@@ -38,7 +39,7 @@ canvas{display:block;width:100%;height:100%}
 .ov.low{inset:auto 0 0 0;padding:14px;background:linear-gradient(#0000,#000d 38%)}
 .ov[hidden]{display:none}
 .ov h2{margin:0;font:900 clamp(26px,5vw,46px)/1.1 "Zen Kaku Gothic New",sans-serif;color:var(--wave);text-shadow:0 0 16px #8fe9ff99}
-.ov.big h2{font-size:clamp(40px,9vw,76px);letter-spacing:.08em;animation:glow 2.4s ease-in-out infinite}
+.ov.big h2{font-size:clamp(34px,min(9vw,13vh),76px);letter-spacing:.08em;animation:glow 2.4s ease-in-out infinite}
 @keyframes glow{50%{text-shadow:0 0 30px #8fe9ffcc,0 0 4px #fff}}
 .ov.low h2{font-size:clamp(20px,3.6vw,30px)}
 .ov h2.bad{color:var(--foe);text-shadow:0 0 16px #ff4f6d99}
@@ -46,11 +47,19 @@ canvas{display:block;width:100%;height:100%}
 .ov p{margin:0;max-width:38em;color:#b8d6da;font-size:15px}
 .ov button{font:700 18px "Zen Kaku Gothic New",sans-serif;color:#03100e;background:var(--wave);border:0;border-radius:999px;padding:10px 34px;min-height:46px;cursor:pointer;box-shadow:0 0 22px #8fe9ff77;transition:transform .15s}
 .ov button:hover{transform:scale(1.05)}
+.ov button:active{transform:scale(.97)}
 .ov button:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid var(--goal);outline-offset:2px}
 .ov .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 .ov button.sub{background:#0000;color:var(--wave);border:1px solid #8fe9ff88;box-shadow:none}
 .ov button[hidden]{display:none}
 #ovx:empty{display:none}
+/* キーボードの操作ヒント（タッチ端末では出さない） */
+.ov .hint{font-size:12px;color:#7fa4aa}
+.ov .hint:empty,.touch .ov .hint{display:none}
+/* キーボード用（.kb）とタッチ用（.tc）で説明を出し分ける */
+.touch .kb,:root:not(.touch) .tc{display:none}
+/* 画面には出さず、読み上げソフトにだけ伝える文 */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 /* 難易度の選択ボタン */
 .dif{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
@@ -89,17 +98,40 @@ canvas{display:block;width:100%;height:100%}
 .ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px}
 .knob{display:flex;flex-direction:column;font-size:13px;color:var(--mut);flex:1 1 200px}
 .knob input{width:100%;accent-color:#2fb6d6;height:28px}
-.tg{font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--edge);border-radius:12px;min-height:44px;padding:0 18px;cursor:pointer}
-.tg[aria-pressed=false]{color:var(--mut)}
+.tg{display:inline-flex;align-items:center;gap:6px;font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--edge);border-radius:12px;min-height:44px;padding:0 16px;cursor:pointer}
+.tg:hover:not(:disabled){border-color:#2fb6d6}
+.tg:disabled{opacity:.45;cursor:default}
+.tg[aria-pressed=false]#snd{color:var(--mut)}
+.tg kbd{margin:0}
 
-/* スマホ用の操作ボタン */
-.pad{display:grid;grid-template-columns:repeat(3,68px);grid-template-rows:repeat(2,58px);gap:8px;justify-content:center;margin-top:14px;touch-action:none;user-select:none;-webkit-user-select:none}
-.pad button{font:700 24px "Chakra Petch",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--edge);border-radius:14px;touch-action:none}
-.pad button.on{background:var(--wave);color:#03100e}
-.pad [data-k=u]{grid-column:2}.pad [data-k=l]{grid-column:1;grid-row:2}.pad [data-k=d]{grid-column:2;grid-row:2}.pad [data-k=r]{grid-column:3;grid-row:2}
-.pad [data-k=p]{grid-column:3;grid-row:1;font:700 15px "Zen Kaku Gothic New",sans-serif;color:var(--wave);border-color:var(--wave)}
-@media (hover:hover) and (pointer:fine){.pad{display:none}}
-@media(max-width:640px){.scr{aspect-ratio:4/3}.ov{gap:8px;padding:12px}.ov p{font-size:13px}h1{font-size:34px}.dev{padding:14px}.ov.big #ovp{display:none}.ov.big h2{font-size:38px}}
+/* タッチ操作のボタン：左手で旋回、右手で前後、まん中にソナーと一時停止 */
+.pad{--b:clamp(54px,16vw,76px);display:none;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.touch .pad{display:flex}
+.pg,.pc{display:flex;gap:8px;align-items:center}
+.pg.v,.pc{flex-direction:column}
+.pad button{width:var(--b);height:calc(var(--b) * .82);padding:0;white-space:nowrap;font:700 26px "Chakra Petch",sans-serif;color:var(--ink);background:var(--key);border:1px solid var(--edge);border-radius:16px;box-shadow:0 3px 0 var(--edge);touch-action:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+.pad button.on{background:var(--wave);color:#03100e;border-color:var(--wave);box-shadow:0 0 16px #8fe9ff99;transform:translateY(2px)}
+.pad [data-k=p]{width:calc(var(--b) * 1.15);height:calc(var(--b) * 1.15);border-radius:50%;font:700 16px "Zen Kaku Gothic New",sans-serif;color:var(--wave);background:#0d2228;border:2px solid var(--wave)}
+.pad [data-k=x]{width:calc(var(--b) * 1.15);height:36px;border-radius:999px;font:700 13px "Zen Kaku Gothic New",sans-serif;box-shadow:none}
+.pad button:disabled{opacity:.4}
+@media(max-width:640px){main,header{padding-left:12px;padding-right:12px}.scr{aspect-ratio:4/3}.ov{gap:8px;padding:12px}.ov p{font-size:13px}h1{font-size:34px}.dev{padding:12px}
+  .ov.big #ovp{display:none}.ov.big h2{font-size:38px}.dd{font-size:12px}
+  /* 案内のボタン全体を少し小さくしてから、難易度とタブのボタンはさらに小さくする（後に書いた方が優先されるので、この順番が大事） */
+  .ov button{font-size:16px;padding:8px 22px;min-height:42px}
+  .dif{gap:6px}.ov .dif button{padding:6px 12px;font-size:14px;min-height:40px}.ov .tabs button{padding:4px 12px;font-size:14px;min-height:38px}}
+/* 背の低い画面（スマホ横向きなど）：案内を詰める */
+@media (orientation:landscape) and (max-height:540px){
+  .ov{gap:6px;padding:10px}.ov p{font-size:13px}.ov.big #ovp{display:none}.dd{margin:0}
+  /* タッチ端末の横向きは、画面の左右に操作ボタンを置いて、画面を縦いっぱいに使う */
+  .touch main{padding:0 8px}
+  .touch .dev{display:grid;grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"c s r" "l s r" "p p p" "k k k";gap:8px 12px;padding:10px;border-radius:18px}
+  .touch .scr{grid-area:s;aspect-ratio:auto;height:calc(100svh - 24px);max-height:none;min-height:0}
+  .touch .pad{--b:clamp(54px,15vh,72px);display:contents}
+  .touch .pc{grid-area:c;align-self:start}
+  .touch .pg{grid-area:l;align-self:end}
+  .touch .pg.v{grid-area:r}
+  .touch .panel{grid-area:p;margin:0}.touch .ctl{grid-area:k;margin:0}
+}
 
 /* 遊び方 */
 .how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:22px;margin:32px 0 12px}
@@ -108,9 +140,20 @@ canvas{display:block;width:100%;height:100%}
 .how svg{width:100%;height:64px;background:var(--scr);border-radius:12px}
 .keys{margin:0 0 36px;color:var(--mut)}
 
+/* 操作一覧の表（狭い画面では横にスクロール） */
+.ops{margin:0 0 40px}
+.ops>h2,.rank>h2{font-size:28px;line-height:1.1;margin:0 0 12px}
+.ops>p{margin:10px 0 0;color:var(--mut);font-size:14px}
+.otw{overflow-x:auto;border:1px solid var(--edge);border-radius:16px;background:linear-gradient(160deg,var(--case),var(--case2))}
+.ot{border-collapse:collapse;width:100%;min-width:560px;font-size:14px}
+.ot th,.ot td{padding:8px 12px;text-align:start;border-top:1px solid var(--edge);vertical-align:top}
+.ot thead th{border-top:0;color:var(--mut);font-weight:700;font-size:13px}
+.ot tbody th{white-space:nowrap}
+.ot td{color:var(--ink)}
+
 /* ページ下のランキング */
 .rank{margin:0 0 48px}
-.rank>h2{font-size:28px;line-height:1.1;margin:0 0 4px}
+.rank>h2{margin-bottom:4px}
 .rank>p{margin:0 0 14px;color:var(--mut)}
 .rkg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:16px}
 .rkg>section{background:linear-gradient(160deg,var(--case),var(--case2));border:1px solid var(--edge);border-radius:16px;padding:12px 14px}
@@ -130,38 +173,39 @@ kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink
   <p>深海に沈んだ見えない迷路。画面を流れる波のゆらぎだけを頼りに、緑の出口までたどり着きましょう。潜るほど迷路は広く、危険になります。</p>
 </header>
 <main>
-  <section class="dev" aria-label="ゲーム画面">
-    <div class="scr">
-      <canvas id="cv" aria-label="ソナーの波形"></canvas>
+  <section class="dev" id="dev" aria-label="ゲーム画面">
+    <div class="scr" id="scr">
+      <canvas id="cv" role="img" aria-label="ソナーの波形"></canvas>
       <div class="ov big" id="ov">
         <h2 id="ovh">波の迷宮</h2>
-        <p id="ovp"><kbd>↑</kbd><kbd>↓</kbd> 前後　<kbd>←</kbd><kbd>→</kbd> 旋回　<kbd>Space</kbd> ソナー。大きな波は壁が近い印、緑の波の先に出口。金のきらめきは結晶、赤いノイズはクラゲ。壁やクラゲに触れると残機が減ります。</p>
+        <p id="ovp"><span class="kb"><kbd>↑</kbd><kbd>↓</kbd> 前後　<kbd>←</kbd><kbd>→</kbd> 旋回　<kbd>Space</kbd> ソナー　<kbd>Esc</kbd> 一時停止。</span><span class="tc">下のボタンで操作：← → 旋回、↑ ↓ 前後、まん中でソナー。</span>大きな波は壁が近い印、緑の波の先に出口。金のきらめきは結晶、赤いノイズはクラゲ。壁やクラゲに触れると残機が減ります。</p>
         <div id="ovx"></div>
-        <div class="row"><button id="go">潜航開始</button><button id="go2" class="sub">ランキング</button></div>
+        <div class="row"><button id="go">潜航開始</button><button id="go2" class="sub">ランキング</button><button id="go3" class="sub" hidden></button></div>
+        <p class="hint" id="ovk"></p>
       </div>
+    </div>
+    <div class="pad" id="pad" aria-label="操作ボタン">
+      <div class="pg"><button data-k="l" aria-label="左に旋回">←</button><button data-k="r" aria-label="右に旋回">→</button></div>
+      <div class="pc"><button data-k="p" aria-label="ソナーを打つ">ソナー</button><button data-k="x" disabled>一時停止</button></div>
+      <div class="pg v"><button data-k="u" aria-label="前進">↑</button><button data-k="d" aria-label="後退">↓</button></div>
     </div>
     <div class="panel">
       <div class="m"><span>ステージ</span><b><span id="st">1</span><small id="dp">深度 120m</small></b></div>
       <div class="m"><span>タイム</span><b id="tm">0.0</b></div>
       <div class="m"><span>スコア</span><b id="sc">0</b></div>
       <div class="m"><span>結晶</span><b id="gm">0/0</b></div>
-      <div class="m"><span>ソナー</span><div class="lamps" id="lp"></div></div>
-      <div class="m"><span>残機</span><div class="lamps lv" id="lv"></div></div>
+      <div class="m"><span>ソナー</span><div class="lamps" id="lp" role="img"></div></div>
+      <div class="m"><span>残機</span><div class="lamps lv" id="lv" role="img"></div></div>
       <div class="m"><span>難易度</span><b id="df">ふつう</b></div>
-      <div class="m"><span>ベスト</span><b id="bs">—</b></div>
+      <div class="m"><span>最速タイム</span><b id="bs">—</b></div>
     </div>
     <div class="ctl">
       <label class="knob">波の細かさ<input id="fq" type="range" min="4" max="40" value="16"></label>
-      <button class="tg" id="snd" aria-pressed="true">音 ON</button>
-    </div>
-    <div class="pad" id="pad" aria-label="操作ボタン">
-      <button data-k="u" aria-label="前進">↑</button>
-      <button data-k="p" aria-label="ソナーを打つ">ソナー</button>
-      <button data-k="l" aria-label="左に旋回">←</button>
-      <button data-k="d" aria-label="後退">↓</button>
-      <button data-k="r" aria-label="右に旋回">→</button>
+      <button class="tg" id="pz" disabled>一時停止 <kbd class="kb">Esc</kbd></button>
+      <button class="tg" id="snd" aria-pressed="true">音 ON <kbd class="kb">M</kbd></button>
     </div>
   </section>
+  <p class="sr" id="sr" aria-live="polite"></p>
 
   <section class="how" aria-label="波の読み方">
     <div>
@@ -185,7 +229,27 @@ kbd{font:600 13px "Chakra Petch",monospace;background:var(--key);color:var(--ink
       <p>ふわっと脈打ちながら通路を泳ぐ危険生物。頭上の矢印が動く向き、「接近」が出たら逃げて。近いほど雑音が大きく、向かってくると高い音に。</p>
     </div>
   </section>
-  <p class="keys"><kbd>Space</kbd> ソナーは、周囲の壁を円いレーダーに数秒だけ映します。使える回数は難易度で変わり、結晶を拾うと1回ずつ増えます。残機がなくなるとゲームオーバー。スコアが上位10位に入れば名前を登録できます。</p>
+  <p class="keys">ソナーは、周囲の壁を円いレーダーに数秒だけ映します。使える回数は難易度で変わり、結晶を拾うと1回ずつ増えます。残機がなくなるとゲームオーバー。ステージをクリアしたあとや一時停止中に「探査を終える」を選べば、そこまでのスコアで終われます。上位10位に入れば名前を登録できます。</p>
+
+  <section class="ops" aria-labelledby="oph">
+    <h2 id="oph">操作一覧</h2>
+    <div class="otw">
+      <table class="ot">
+        <thead><tr><th scope="col">できること</th><th scope="col">キーボード</th><th scope="col">タッチ</th><th scope="col">ゲームパッド</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">前進・後退</th><td><kbd>↑</kbd><kbd>↓</kbd> または <kbd>W</kbd><kbd>S</kbd></td><td>右側の ↑ ↓</td><td>左スティック上下・十字キー上下</td></tr>
+          <tr><th scope="row">旋回</th><td><kbd>←</kbd><kbd>→</kbd> または <kbd>A</kbd><kbd>D</kbd></td><td>左側の ← →</td><td>左スティック左右・十字キー左右</td></tr>
+          <tr><th scope="row">ゆっくり動く</th><td><kbd>Shift</kbd> を押しながら</td><td>—</td><td>スティックを浅く倒す</td></tr>
+          <tr><th scope="row">ソナー</th><td><kbd>Space</kbd></td><td>まん中の「ソナー」</td><td>A・RB</td></tr>
+          <tr><th scope="row">一時停止・再開</th><td><kbd>Esc</kbd> または <kbd>P</kbd></td><td>「一時停止」</td><td>START</td></tr>
+          <tr><th scope="row">決定・戻る</th><td><kbd>Enter</kbd>・<kbd>Esc</kbd></td><td>画面のボタン</td><td>A・B</td></tr>
+          <tr><th scope="row">難易度・ランキングの切り替え</th><td><kbd>←</kbd><kbd>→</kbd>（難易度は <kbd>1</kbd>〜<kbd>3</kbd> でも）</td><td>画面のボタン</td><td>十字キー左右</td></tr>
+          <tr><th scope="row">音のON/OFF</th><td><kbd>M</kbd></td><td>「音」ボタン</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>ゲーム中にほかのタブやウィンドウへ移ると、自動で一時停止します。遊んでいる途中でページを閉じても、次に開いたときに続きから再開できます。</p>
+  </section>
 
   <section class="rank" aria-labelledby="rkh">
     <h2 id="rkh">ランキング</h2>
@@ -209,6 +273,11 @@ function size() {
   bubbles = Array.from({ length: 46 }, () => newBubble(true));
 }
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// タッチ端末なら <html class="touch"> にして、操作ボタンとタッチ用の説明を出す。
+// 最初は「指で操作する端末か」で決め、パソコンでも画面に指で触れたらその時点で切り替える
+const root = document.documentElement, isTouch = () => root.classList.contains('touch');
+root.classList.toggle('touch', matchMedia('(pointer:coarse)').matches);
+addEventListener('pointerdown', e => { if (e.pointerType === 'touch') root.classList.add('touch'); }, true);
 const COL = ['#8fe9ff', '#7dff6e', '#ffd36b', '#ff4f6d']; // 0:壁 1:出口 2:結晶 3:クラゲ
 
 // ===== 難易度ごとの設定（数値はここだけで調整できる） =====
@@ -228,7 +297,8 @@ const D = () => DIFF[S.diff];
 const S = { stage: 1, seed: 1, score: 0, mode: 'title', time: 0, t: 0, modeT: 0, introT: 9, diff: 'normal', lives: 3, inv: 0,
   pings: 2, ping: -1, got: 0, shake: 0, near: 9, beat: 0, flash: null, shown: false };
 const P = { x: 1.5, y: 1.5, a: 0, trail: [] };
-const K = { u: 0, d: 0, l: 0, r: 0 };
+const K = { u: 0, d: 0, l: 0, r: 0, s: 0 }; // キーボード・タッチの押下状態（s は Shift＝ゆっくり）
+const GP = { v: 0, t: 0, prev: [] };        // ゲームパッド：v 前後・t 旋回（−1〜1）、prev は前回のボタン状態
 let G = null, items = [], foes = [], parts = [], texts = [], bubbles = [];
 const FOV = Math.PI * 0.9, N = 160, R = 0.2;
 const amp = new Float32Array(N), kind = new Uint8Array(N), fid = new Int8Array(N); // fid: その方向に映っているクラゲの番号
@@ -306,6 +376,11 @@ function saveBest(st, t) {
   return false;
 }
 
+// 遊んでいる途中の進行（ページを閉じても続きから再開するため）。ステージ開始・衝突・クリアのたびに保存し、終わったら消す
+const RUN = 'nami-meikyu-run';
+const saveRun = (stage = S.stage) => save(RUN, { stage, seed: S.seed, score: S.score, diff: S.diff, lives: S.lives });
+const dropRun = () => save(RUN, null);
+
 // ランキング：{ easy:[...], normal:[...], hard:[...] }。各要素は { n:名前, s:スコア, st:到達ステージ, d:日付 }
 const RANK = 'nami-meikyu-rank';
 const rankOf = d => (load(RANK, {})[d] || []);
@@ -327,7 +402,7 @@ function rankTable(d, hi = -1) {
   const list = rankOf(d);
   if (!list.length) return '<p class="empty">まだ記録がありません</p>';
   return `<table class="rt"><thead><tr><th>順位</th><th>名前</th><th class="n">スコア</th><th class="n">到達</th></tr></thead><tbody>` +
-    list.map((e, i) => `<tr class="${i === hi ? 'me' : ''}"><td>${i + 1}</td><td>${esc(e.n)}</td><td class="n">${Number(e.s).toLocaleString()}</td><td class="n">ST ${Number(e.st)}</td></tr>`).join('') +
+    list.map((e, i) => `<tr class="${i === hi ? 'me' : ''}" title="${esc(e.d || '')}"><td>${i + 1}</td><td>${esc(e.n)}</td><td class="n">${Number(e.s).toLocaleString()}</td><td class="n">ST ${Number(e.st)}</td></tr>`).join('') +
     '</tbody></table>';
 }
 // ページ下のランキング欄を描き直す
@@ -342,8 +417,8 @@ function ui() {
   $('dp').textContent = `深度 ${S.stage * 120}m`;
   $('sc').textContent = S.score.toLocaleString();
   $('gm').textContent = `${S.got}/${items.length}`;
-  $('lp').innerHTML = lamps(S.pings, D().pings);
-  $('lv').innerHTML = lamps(S.lives, D().lives);
+  $('lp').innerHTML = lamps(S.pings, D().pings); $('lp').setAttribute('aria-label', `残り ${S.pings} 回`);
+  $('lv').innerHTML = lamps(S.lives, D().lives); $('lv').setAttribute('aria-label', `残り ${S.lives}`);
   $('df').textContent = D().name;
   const b = best()[S.stage];
   $('bs').textContent = b ? b.toFixed(1) : '—';
@@ -425,7 +500,26 @@ function moveFoe(f, dt) {
 }
 
 // ===== 音 =====
-let ac = null, hm = null, hg = null, ng = null, nbp = null, nbuf = null, sound = true; // nbp: クラゲの雑音の高さを決めるフィルター
+let ac = null, hm = null, hg = null, ng = null, nbp = null, nbuf = null; // nbp: クラゲの雑音の高さを決めるフィルター
+let sound = load('nami-meikyu-sound', true) !== false; // 音のON/OFF（前回の設定を覚えておく）
+function paintSound() {
+  const b = $('snd'); b.setAttribute('aria-pressed', sound);
+  b.innerHTML = `${sound ? '音 ON' : '音 OFF'} <kbd class="kb">M</kbd>`;
+}
+function setSound(on) {
+  sound = on; save('nami-meikyu-sound', on); paintSound(); audioInit();
+  if (!on && hg) { const t = ac.currentTime; hg.gain.setTargetAtTime(0, t, .02); ng.gain.setTargetAtTime(0, t, .02); }
+  say(on ? '音をオンにしました' : '音をオフにしました');
+}
+// 振動（スマホ・ゲームパッド）。音をOFFにしているときは振動もしない
+const pad0 = () => { try { return [...(navigator.getGamepads?.() || [])].find(g => g?.connected) || null; } catch (e) { return null; } };
+function buzz(ms) {
+  if (!sound) return;
+  try { navigator.vibrate?.(ms); } catch (e) {}
+  pad0()?.vibrationActuator?.playEffect?.('dual-rumble', { duration: ms, strongMagnitude: .8, weakMagnitude: .5 })?.catch?.(() => {});
+}
+// 読み上げソフトに状況を伝える（画面には出さない）
+function say(s) { const el = $('sr'); el.textContent = ''; setTimeout(() => { el.textContent = s; }, 30); }
 function audioInit() {
   try {
     ac = ac || new (window.AudioContext || window.webkitAudioContext)();
@@ -612,6 +706,8 @@ function hud() {
   cx.strokeStyle = danger ? '#ff4f6d' : 'rgba(143,233,255,.8)'; cx.lineWidth = 2;
   cx.beginPath(); cx.arc(ox, oy, rr, 0, 7); cx.stroke();
   cx.beginPath(); cx.arc(ox, oy, rr * 0.9 * Math.min(1, Math.max(0.06, (S.near - R) / 1.1)), 0, 7); cx.stroke();
+  cx.font = `500 ${Math.max(11, fs * .8)}px "Zen Kaku Gothic New",sans-serif`; cx.textAlign = 'center'; cx.textBaseline = 'bottom';
+  cx.fillStyle = danger ? '#ff4f6d' : 'rgba(143,233,255,.6)'; cx.fillText('壁まで', ox, oy - rr - 4);
 }
 
 // ソナー：周囲を円いレーダーに数秒だけ映す（自分の向きが常に上）
@@ -657,7 +753,8 @@ function drawRadar() {
 }
 
 // 終了後の地図：上から浮かび上がり、通った道をなぞり直す
-function drawMap(p, crashed) {
+// end：最後にいた場所の点の色（衝突=赤、クリア=緑、途中で終えた=黄）
+function drawMap(p, end) {
   const bot = ov.hidden ? 16 : ov.offsetHeight + 4;
   const s = Math.min((W - 32) / G.w, (H - 16 - bot) / G.h), ox = (W - s * G.w) / 2, oy = 12;
   const X = x => ox + x * s, Y = y => oy + y * s, rev = Math.min(1, p * 1.6);
@@ -686,7 +783,7 @@ function drawMap(p, crashed) {
   if (n >= P.trail.length) cx.lineTo(X(P.x), Y(P.y));
   cx.stroke();
   const [ex, ey] = n >= P.trail.length ? [P.x, P.y] : P.trail[n - 1];
-  const c = n >= P.trail.length ? (crashed ? '#ff4f6d' : '#7dff6e') : '#ffe9a8';
+  const c = n >= P.trail.length ? end : '#ffe9a8';
   cx.fillStyle = c; cx.shadowColor = c; cx.shadowBlur = 12;
   cx.beginPath(); cx.arc(X(ex), Y(ey), Math.max(3.5, s * R * 1.7), 0, 7); cx.fill(); cx.shadowBlur = 0;
 }
@@ -744,41 +841,62 @@ function effects(dt) {
 }
 
 // ===== 画面の切り替え =====
-const ov = $('ov'), ovh = $('ovh'), ovp = $('ovp'), ovx = $('ovx'), go = $('go'), go2 = $('go2');
+const ov = $('ov'), ovh = $('ovh'), ovp = $('ovp'), ovx = $('ovx'), go = $('go'), go2 = $('go2'), go3 = $('go3');
+const BTNS = [go, go2, go3], fns = [null, null, null];
 const TITLE_HTML = ovp.innerHTML; // タイトルの説明文（HTMLに最初から書いてある固定の文なので innerHTML で戻してよい）
-let next = null, next2 = null;
-// 画面に重ねる案内を出す。o = { title, cls, text か html, extra, btn, fn, btn2, fn2, mode:'big'|'low'|'full', focus }
+// 一時停止中に出す操作の説明（キーボード用とタッチ用を両方入れ、CSSで片方だけ見せる）
+const PAUSE_HTML = '<span class="kb"><kbd>↑</kbd><kbd>↓</kbd> 前後　<kbd>←</kbd><kbd>→</kbd> 旋回　<kbd>Shift</kbd> ゆっくり　<kbd>Space</kbd> ソナー　<kbd>M</kbd> 音</span>' +
+  '<span class="tc">← → で旋回、↑ ↓ で前後、まん中のボタンでソナー。</span>';
+let back = null; // Esc（ゲームパッドなら B）で戻る先
+// 画面に重ねる案内を出す。
+// o = { title, cls, text か html, extra, btn/fn, btn2/fn2, btn3/fn3, mode:'big'|'low'|'full', focus, hint:キー操作のヒント, back:戻る処理, quiet:読み上げない }
 function show(o) {
   ovh.textContent = o.title; ovh.className = o.cls || '';
   if (o.html) ovp.innerHTML = o.html; else ovp.textContent = o.text || '';
   ovp.hidden = !o.html && !o.text;
   ovx.innerHTML = o.extra || '';
-  go.textContent = o.btn || ''; go.hidden = !o.btn; next = o.fn || null;
-  go2.textContent = o.btn2 || ''; go2.hidden = !o.btn2; next2 = o.fn2 || null;
+  [[o.btn, o.fn], [o.btn2, o.fn2], [o.btn3, o.fn3]].forEach(([t, f], i) => { BTNS[i].textContent = t || ''; BTNS[i].hidden = !t; fns[i] = f || null; });
+  $('ovk').textContent = o.hint || '';
+  back = o.back || null;
   ov.className = 'ov' + (o.mode === 'low' ? ' low' : o.mode === 'big' ? ' big' : '');
   ov.hidden = false;
-  (o.focus ? $(o.focus) : o.btn ? go : go2).focus({ preventScroll: true });
+  if (!o.quiet) say(o.title + (o.text ? '。' + o.text : ''));
+  (o.focus ? $(o.focus) : BTNS.find(b => !b.hidden))?.focus({ preventScroll: true });
+  syncMode();
 }
-go.addEventListener('click', () => { audioInit(); next && next(); });
-go2.addEventListener('click', () => { audioInit(); next2 && next2(); });
+BTNS.forEach((b, i) => b.addEventListener('click', () => { audioInit(); fns[i]?.(); }));
+// 「決定」：名前の入力欄があれば登録、なければいちばん左のボタンを押す
+function clickPrimary() {
+  const f = $('nf');
+  if (f) f.requestSubmit(); else BTNS.find(b => !b.hidden)?.click();
+}
 
 // --- 難易度の選択 ---
 function diffPicker() {
   return '<div class="dif" role="radiogroup" aria-label="難易度">' +
-    Object.keys(DIFF).map(d => `<button type="button" role="radio" data-d="${d}" aria-checked="${d === S.diff}">${DIFF[d].name}</button>`).join('') +
-    `</div><p class="dd" id="dd">${D().desc}</p>`;
+    Object.keys(DIFF).map(d => `<button type="button" role="radio" data-d="${d}" aria-checked="${d === S.diff}" tabindex="${d === S.diff ? 0 : -1}">${DIFF[d].name}</button>`).join('') +
+    `</div><p class="dd" id="dd" aria-live="polite">${D().desc}</p>`;
 }
 function setDiff(d) {
-  if (!DIFF[d] || S.mode !== 'title') return;
+  if (!DIFF[d] || S.mode !== 'title' || !ovx.querySelector('[data-d]')) return;
   S.diff = d; S.lives = D().lives; save('nami-meikyu-diff', d);
-  ovx.querySelectorAll('[data-d]').forEach(b => b.setAttribute('aria-checked', b.dataset.d === d));
+  // Tab キーで止まるのは選ばれているボタンだけにする（ラジオボタンの標準的な動き）
+  ovx.querySelectorAll('[data-d]').forEach(b => { const on = b.dataset.d === d; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
   if ($('dd')) $('dd').textContent = D().desc;
   setupStage(); // 背景のデモ迷路も選んだ難易度のものにする
+}
+// ← → で難易度（タイトル）やランキングのタブを順に切り替える。ボタンにフォーカスがあれば、新しく選んだ方へ移す
+function stepChoice(st) {
+  const ks = Object.keys(DIFF), nx = cur => ks[(ks.indexOf(cur) + st + ks.length) % ks.length];
+  const had = document.activeElement?.closest?.('[data-d],[data-tab]');
+  if (ovx.querySelector('[data-d]')) { const d = nx(S.diff); setDiff(d); if (had) ovx.querySelector(`[data-d="${d}"]`).focus(); return true; }
+  if (ovx.querySelector('[data-tab]')) { const d = nx(rankD); showRanking(d); if (had) ovx.querySelector(`[data-tab="${d}"]`).focus(); return true; }
+  return false;
 }
 // 案内の中身はあとから差し替わるので、クリックは親要素でまとめて受け取る（イベント委任）
 ovx.addEventListener('click', e => {
   const b = e.target.closest('[data-d]'); if (b) setDiff(b.dataset.d);
-  const t = e.target.closest('[data-tab]'); if (t) showRanking(t.dataset.tab);
+  const t = e.target.closest('[data-tab]'); if (t) { showRanking(t.dataset.tab); ovx.querySelector(`[data-tab="${t.dataset.tab}"]`).focus(); }
 });
 ovx.addEventListener('submit', e => { e.preventDefault(); register(); });
 
@@ -786,26 +904,36 @@ ovx.addEventListener('submit', e => { e.preventDefault(); register(); });
 function title() {
   S.mode = 'title'; S.stage = 1; S.score = 0; S.lives = D().lives; S.seed = Math.floor(Math.random() * 1e9);
   setupStage();
-  show({ title: '波の迷宮', html: TITLE_HTML, extra: diffPicker(), btn: '潜航開始', fn: newRun, btn2: 'ランキング', fn2: () => showRanking(S.diff), mode: 'big' });
+  show({ title: '波の迷宮', html: TITLE_HTML, extra: diffPicker(), btn: '潜航開始', fn: newRun, btn2: 'ランキング', fn2: () => showRanking(S.diff, false),
+    mode: 'big', hint: 'Enter で開始 ・ ← → で難易度を選ぶ', quiet: true });
 }
 function newRun() {
-  S.stage = 1; S.score = 0; S.lives = D().lives; S.seed = Math.floor(Math.random() * 1e9);
+  S.stage = 1; S.score = 0; S.lives = D().lives; S.seed = Math.floor(Math.random() * 1e9); mark = { d: null, i: -1 };
   setupStage(); play();
 }
-function showRanking(d, hi = -1) {
-  S.mode = 'title';
+// ランキング画面。after=true は「遊び終わったあと」に開いたもので、「もう一度挑戦」を一番に出す
+let rankD = 'normal', rankAfter = false, mark = { d: null, i: -1 }; // mark：さっき登録した順位（その難易度のタブで光らせる）
+function showRanking(d, after = rankAfter) {
+  S.mode = 'title'; rankD = d; rankAfter = after;
   const tabs = '<div class="tabs" role="tablist" aria-label="難易度">' +
-    Object.keys(DIFF).map(k => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === d}">${DIFF[k].name}</button>`).join('') + '</div>';
-  show({ title: 'ランキング', extra: tabs + rankTable(d, hi), btn: 'タイトルへ', fn: title, mode: 'full' });
+    Object.keys(DIFF).map(k => `<button type="button" role="tab" data-tab="${k}" aria-selected="${k === d}" tabindex="${k === d ? 0 : -1}">${DIFF[k].name}</button>`).join('') + '</div>';
+  const btns = after ? { btn: 'もう一度挑戦', fn: newRun, btn2: 'タイトルへ', fn2: title } : { btn: 'タイトルへ', fn: title };
+  show({ title: 'ランキング', extra: tabs + rankTable(d, mark.d === d ? mark.i : -1), ...btns, back: title, mode: 'full',
+    hint: `← → で難易度を切り替え ・ ${after ? 'Enter でもう一度挑戦 ・ ' : ''}Esc でタイトルへ`, quiet: true });
 }
-function gameOver() {
-  const pos = rankPos(S.diff, S.score);
+// 1回の探査の終わり。quit=true は残機が残っているうちに自分で終えたとき
+function gameOver(quit = false) {
+  dropRun();
+  const pos = rankPos(S.diff, S.score), head = quit ? '探査終了' : 'ゲームオーバー', cls = quit ? 'ok' : 'bad';
   const sum = `${D().name}・ステージ ${S.stage} まで到達・スコア ${S.score.toLocaleString()} 点`;
   if (pos >= 0) {
-    const form = `<form class="nf" id="nf"><label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="nickname" required value="${esc(load('nami-meikyu-name', ''))}"><button>登録</button></form>`;
-    show({ title: `ゲームオーバー　ランキング ${pos + 1} 位！`, cls: 'bad', text: sum, extra: form, btn2: '登録しない', fn2: () => showRanking(S.diff), mode: 'low', focus: 'nm' });
+    // 名前は空でもよい（空なら「名無し」で登録）
+    const form = `<form class="nf" id="nf"><label for="nm">名前</label><input id="nm" maxlength="10" autocomplete="nickname" enterkeyhint="done" placeholder="名無し" value="${esc(load('nami-meikyu-name', ''))}"><button>登録</button></form>`;
+    const skip = () => showRanking(S.diff, true);
+    show({ title: `${head}　ランキング ${pos + 1} 位！`, cls, text: sum, extra: form, btn2: '登録しない', fn2: skip, back: skip, mode: 'low', focus: 'nm', hint: 'Enter で登録 ・ Esc で登録しない' });
   } else {
-    show({ title: 'ゲームオーバー', cls: 'bad', text: sum, btn: 'ランキングを見る', fn: () => showRanking(S.diff), btn2: 'タイトルへ', fn2: title, mode: 'low' });
+    show({ title: head, cls, text: sum, btn: 'もう一度挑戦', fn: newRun, btn2: 'ランキング', fn2: () => showRanking(S.diff, true), btn3: 'タイトルへ', fn3: title,
+      back: title, mode: 'low', hint: 'Enter でもう一度挑戦 ・ Esc でタイトルへ' });
   }
 }
 function register() {
@@ -813,35 +941,79 @@ function register() {
   save('nami-meikyu-name', n);
   const d = new Date(), date = `${d.getFullYear()}/${d.getMonth() + 1}/${d.getDate()}`;
   const i = addRank(S.diff, { n, s: S.score, st: S.stage, d: date });
+  mark = { d: S.diff, i };
   renderRankSection(S.diff, i);
-  showRanking(S.diff, i);
+  showRanking(S.diff, true);
+  say(`${i + 1} 位に登録しました`);
 }
 
 // --- プレイ中のできごと ---
-function play() {
-  ov.hidden = true; go.blur(); go2.blur();
-  S.mode = 'play'; S.introT = 0; S.modeT = 0;
-  tx.clearRect(0, 0, W, H); sfx.go(); ui();
+// 押しっぱなしのキーやボタンを「離した」ことにする。再挑戦の直後に勝手に進んで、またぶつかるのを防ぐ
+function resetKeys() {
+  K.u = K.d = K.l = K.r = K.s = 0;
+  document.querySelectorAll('#pad .on').forEach(b => b.classList.remove('on'));
 }
+// ゲーム画面（タッチ端末なら操作ボタンまで）が見えていなければ、見える位置までスクロールする
+function ensureView() {
+  const top = $('scr').getBoundingClientRect().top;
+  const bot = (isTouch() ? $('pad').lastElementChild : $('scr')).getBoundingClientRect().bottom;
+  if (top >= 0 && bot <= innerHeight) return;
+  // タッチ端末は「画面＋操作ボタン」を上端にそろえる。パソコンは画面が切れない最小限だけ動かす。
+  // ゲームはすぐ始まるので、なめらかに動かさず一瞬で移動する
+  $(isTouch() ? 'dev' : 'scr').scrollIntoView({ block: isTouch() ? 'start' : 'nearest' });
+}
+function play() {
+  ov.hidden = true; resetKeys(); document.activeElement?.blur?.();
+  S.mode = 'play'; S.introT = 0; S.modeT = 0;
+  tx.clearRect(0, 0, W, H); sfx.go(); ui(); saveRun(); ensureView(); syncMode();
+  say(`ステージ ${S.stage}、深度 ${S.stage * 120} メートル。残機 ${S.lives}、ソナー ${S.pings} 回`);
+}
+// 一時停止：時間・クラゲ・ソナーの表示をすべて止める
+function pause() {
+  if (S.mode !== 'play') return;
+  S.mode = 'pause'; resetKeys(); hum(1, false, 0);
+  show({ title: '一時停止', html: `${PAUSE_HTML}<br>ステージ ${S.stage}・${S.time.toFixed(1)} 秒・残機 ${S.lives}・ソナー ${S.pings} 回`,
+    btn: '再開', fn: resume, btn2: '探査を終える', fn2: quit, back: resume, mode: 'full', hint: 'Esc / P で再開' });
+}
+function resume() {
+  if (S.mode !== 'pause') return;
+  ov.hidden = true; resetKeys(); document.activeElement?.blur?.();
+  S.mode = 'play'; ensureView(); syncMode(); say('再開');
+}
+const togglePause = () => S.mode === 'play' ? pause() : S.mode === 'pause' ? resume() : null;
+// 残機が残っているうちに自分で終える。迷路の全体図を見せてから、スコアを記録できるようにする
+function quit() {
+  if (S.mode === 'pause') { S.mode = 'end'; S.modeT = 0; S.shown = true; S.ping = -1; }
+  gameOver(true);
+}
+let dryT = -9; // 「ソナー切れ」を連打で何度も出さないための時刻
 function ping() {
-  if (S.mode !== 'play' || S.pings <= 0 || (S.ping >= 0 && S.ping < 1)) return;
+  if (S.mode !== 'play') return;
+  if (S.pings <= 0) {
+    if (S.t - dryT > .8) { dryT = S.t; popText('ソナー切れ', '#8fe9ff'); note(180, 0, .18, .07, 'square', 120); say('ソナーは残っていません'); }
+    return;
+  }
+  if (S.ping >= 0 && S.ping < 1) return; // 打った直後（波紋が広がっている間）は連打できない
   S.pings--; S.ping = 0; sfx.ping(); ui();
 }
 // かんたん用：壁に当たったときの演出と残機−1（押し戻しは呼び出し側で行う）。直後の0.5秒は減らない
 function bump() {
   S.lives--; S.inv = 0.5; S.shake = .6; S.flash = { c: '#ff4f6d', t: .6 };
-  burst(W / 2, H * .46, '#ff4f6d', 30, 220); popText('ゴツン！ 残機 −1', '#ff4f6d'); sfx.bump(); ui();
+  burst(W / 2, H * .46, '#ff4f6d', 30, 220); popText('ゴツン！ 残機 −1', '#ff4f6d'); sfx.bump(); buzz(120); ui(); saveRun();
+  say(`壁にぶつかりました。残機 ${S.lives}`);
 }
 function crash(msg) {
   S.lives = Math.max(0, S.lives - 1);
   S.mode = 'crash'; S.modeT = 0; S.shake = 1; S.flash = { c: '#ff4f6d', t: 1 }; S.ping = -1;
   burst(W / 2, H * .46, '#ff4f6d', 70, 340); burst(W / 2, H * .46, '#ffe9a8', 30, 200);
-  hum(1, false, 0); sfx.crash();
+  hum(1, false, 0); sfx.crash(); buzz(300); resetKeys();
   S.msg = msg; ui();
+  if (S.lives > 0) saveRun();
 }
 function afterCrash() {
   if (S.lives <= 0) return gameOver();
-  show({ title: S.msg, cls: 'bad', text: `ステージ ${S.stage}・${S.time.toFixed(1)} 秒。残機あと ${S.lives}。黄色い線があなたの通った道です。`, btn: 'もう一度潜る', fn: () => { setupStage(); play(); }, mode: 'low' });
+  show({ title: S.msg, cls: 'bad', text: `ステージ ${S.stage}・${S.time.toFixed(1)} 秒。残機あと ${S.lives}。黄色い線があなたの通った道です。`,
+    btn: 'もう一度潜る', fn: () => { setupStage(); play(); }, btn2: '探査を終える', fn2: quit, mode: 'low', hint: 'Enter でもう一度潜る' });
 }
 function clear() {
   S.mode = 'clear'; S.modeT = 0; S.flash = { c: '#7dff6e', t: 1 }; S.ping = -1;
@@ -854,19 +1026,57 @@ function clear() {
   const rank = r <= .7 && S.got === items.length ? 'S' : r <= 1 ? 'A' : r <= 1.7 ? 'B' : 'C';
   S.score += total;
   S.result = { rank, total, nb: saveBest(S.stage, S.time) };
+  saveRun(S.stage + 1); resetKeys(); // ここでページを閉じても、次のステージから再開できる
+  say(`ステージ ${S.stage} クリア。ランク ${rank}、プラス ${total} 点`);
+}
+
+// ===== ゲームパッド =====
+// ゲームパッドはキーボードと違って「押された」という通知が来ないので、毎フレーム状態を読みに行く
+function pollPad() {
+  const gp = pad0();
+  if (!gp) { GP.v = GP.t = 0; GP.prev = []; return; }
+  // スティックの 0.2 未満の傾きは「遊び」として無視する（手を離していても少しずれていることがあるため）
+  const ax = i => { const v = gp.axes[i] || 0; return Math.abs(v) < 0.2 ? 0 : v; };
+  const btn = i => gp.buttons[i]?.pressed ? 1 : 0, hit = i => btn(i) && !GP.prev[i]; // hit：このフレームで押されたばかり
+  GP.t = ax(0) + btn(15) - btn(14);  // 左スティック左右・十字キー左右 → 旋回
+  GP.v = -ax(1) + btn(12) - btn(13); // 左スティック上下・十字キー上下 → 前後（スティックは上がマイナスなので反転）
+  if (S.mode === 'play') {
+    if (hit(0) || hit(5)) ping();     // A・RB
+    if (hit(9)) pause();              // START
+  } else if (!ov.hidden) {
+    if (S.mode === 'pause' && (hit(9) || hit(1))) resume();
+    else if (hit(0) || hit(9)) clickPrimary();
+    else if (hit(1)) back?.();        // B：戻る
+    else if (hit(14) || hit(15)) stepChoice(hit(15) ? 1 : -1);
+  }
+  GP.prev = gp.buttons.map(b => b.pressed);
+}
+
+// 一時停止ボタンの表示を、ゲームの状態が変わったときだけ書き換える
+let lastMode = '';
+function syncMode() {
+  if (S.mode === lastMode) return;
+  lastMode = S.mode;
+  const z = S.mode === 'pause', on = z || S.mode === 'play', pz = $('pz'), px = $('pad').querySelector('[data-k=x]');
+  pz.disabled = px.disabled = !on;
+  pz.innerHTML = `${z ? '再開' : '一時停止'} <kbd class="kb">Esc</kbd>`; pz.setAttribute('aria-pressed', z);
+  px.textContent = z ? '再開' : '一時停止';
 }
 
 // ===== メインループ =====
 let last = performance.now();
 function frame(now) {
   const dt = Math.max(0, Math.min(0.05, (now - last) / 1000)); last = now;
+  pollPad(); syncMode();
   S.t += dt; S.modeT += dt;
   let v = 0, turn = 0;
   if (S.mode === 'play') {
     S.introT += dt;
     const px = P.x, py = P.y; // 動く前の位置（かんたんで押し戻すときに使う）
-    turn = K.r - K.l; P.a += turn * D().turn * dt;
-    v = K.u - K.d;
+    // キーボード・タッチ・ゲームパッドの入力を合わせて −1〜1 におさめる。Shift を押している間はゆっくり
+    const cl = x => Math.max(-1, Math.min(1, x));
+    turn = cl(K.r - K.l + GP.t) * (K.s ? 0.6 : 1); P.a += turn * D().turn * dt;
+    v = cl(K.u - K.d + GP.v) * (K.s ? 0.45 : 1);
     if (v) {
       P.x += Math.cos(P.a) * v * D().speed * dt; P.y += Math.sin(P.a) * v * D().speed * dt;
       const t = P.trail[P.trail.length - 1];
@@ -879,7 +1089,8 @@ function frame(now) {
     // 結晶を拾う
     for (const o of items) if (o.on && Math.hypot(o.x - P.x, o.y - P.y) < 0.45) {
       o.on = false; S.got++; S.pings++; sfx.gem();
-      burst(W / 2, H * .46, '#ffd36b', 50, 260); S.flash = { c: '#ffd36b', t: .6 }; popText('結晶 ＋1 ソナー', '#ffd36b'); ui();
+      burst(W / 2, H * .46, '#ffd36b', 50, 260); S.flash = { c: '#ffd36b', t: .6 }; popText('結晶 ＋1 ソナー', '#ffd36b'); buzz(40); ui();
+      say(`結晶を拾いました。ソナー ${S.pings} 回`);
     }
     // 心臓の音：壁に近いほど速く
     if (S.near < 0.6) { S.beat += dt; if (S.beat > 0.25 + S.near * 1.3) { S.beat = 0; sfx.beat(); } } else S.beat = 9;
@@ -916,13 +1127,15 @@ function frame(now) {
   const sh = reduce ? 0 : S.shake * 16;
   cx.save(); cx.translate((Math.random() - .5) * sh, (Math.random() - .5) * sh);
   bg();
-  if (S.mode === 'play' || S.mode === 'title') {
+  if (S.mode === 'play' || S.mode === 'title' || S.mode === 'pause') {
     scan(); drawWave({}); hud(); drawRadar();
+  } else if (S.mode === 'end') {
+    drawMap(S.modeT / 1.8, '#ffe9a8'); // 途中で終えたとき：迷路の全体図
   } else if (S.mode === 'crash') {
     if (S.modeT < 0.9) { scan(); drawWave({ noise: Math.min(1, S.modeT / 0.6) }); hud(); glitch(1 - S.modeT / 0.9); }
     else {
       if (!S.shown) { S.shown = true; afterCrash(); }
-      drawMap((S.modeT - 0.9) / 1.8, true);
+      drawMap((S.modeT - 0.9) / 1.8, '#ff4f6d');
     }
   } else if (S.mode === 'clear') {
     if (S.modeT < 1.1) {
@@ -936,10 +1149,11 @@ function frame(now) {
       if (!S.shown) {
         S.shown = true; const r = S.result;
         const mul = D().mult !== 1 ? `（×${D().mult}）` : '';
-        show({ title: `ステージ ${S.stage} クリア！ ランク ${r.rank}`, cls: 'ok', text: `タイム ${S.time.toFixed(1)} 秒・結晶 ${S.got}/${items.length}・残りソナー ${S.pings}　＋${r.total} 点${mul}${r.nb ? '（ベスト更新）' : ''}`, btn: 'さらに深く', fn: () => { S.stage++; setupStage(); play(); }, mode: 'low' });
+        show({ title: `ステージ ${S.stage} クリア！ ランク ${r.rank}`, cls: 'ok', text: `タイム ${S.time.toFixed(1)} 秒・結晶 ${S.got}/${items.length}・残りソナー ${S.pings}　＋${r.total} 点${mul}${r.nb ? '（ベスト更新）' : ''}`,
+          btn: 'さらに深く', fn: () => { S.stage++; setupStage(); play(); }, btn2: '探査を終える', fn2: quit, mode: 'low', hint: 'Enter でさらに深く', quiet: true });
         ui();
       }
-      drawMap((S.modeT - 1.1) / 1.8, false);
+      drawMap((S.modeT - 1.1) / 1.8, '#7dff6e');
     }
   }
   effects(dt);
@@ -948,49 +1162,94 @@ function frame(now) {
 }
 
 // ===== 入力 =====
-const map = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+const MOVE = { ArrowUp: 'u', KeyW: 'u', ArrowDown: 'd', KeyS: 'd', ArrowLeft: 'l', KeyA: 'l', ArrowRight: 'r', KeyD: 'r' };
+// ゲーム画面が半分以上見えているか。見えていない（ページ下を読んでいる）ときは、矢印キーやスペースをページのスクロールに使わせる
+let scrIn = true;
+new IntersectionObserver(([en]) => { scrIn = en.intersectionRatio >= 0.5; }, { threshold: [0, .5, 1] }).observe($('scr'));
 addEventListener('keydown', e => {
-  if (e.target.closest?.('input,textarea')) return; // 名前の入力中はゲームの操作をしない
-  if (map[e.code]) { K[map[e.code]] = 1; if (e.code.startsWith('Arrow')) e.preventDefault(); return; }
-  if (!ov.hidden) {
-    // タイトルでは 1〜3 キーでも難易度を選べる
-    if (S.mode === 'title' && /^Digit[1-3]$/.test(e.code) && ovx.querySelector('[data-d]')) setDiff(Object.keys(DIFF)[+e.code.slice(5) - 1]);
-    // ボタン以外にフォーカスがあるときは Space / Enter でメインのボタンを押す
-    if ((e.code === 'Space' || e.code === 'Enter') && !document.activeElement?.closest?.('#ov button')) {
-      e.preventDefault(); (go.hidden ? go2 : go).click();
-    }
-  } else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ping(); }
+  const ae = document.activeElement;
+  // 名前の入力中は文字入力を優先する。Esc だけは「登録しない」に使う
+  if (e.target.closest?.('input:not([type=range]),textarea,select')) {
+    if (e.code === 'Escape' && back) { e.preventDefault(); back(); }
+    return;
+  }
+  if (e.ctrlKey || e.metaKey || e.altKey) return; // ブラウザのショートカット（Ctrl+R など）は邪魔しない
+  if (e.key === 'Shift') K.s = 1;
+  if (S.mode === 'play') {
+    // 遊んでいる間は、どこにフォーカスがあってもキーをゲームに使う。
+    // 押しっぱなしで自動的にくり返される入力（e.repeat）は無視し、「新しく押した」ときだけ反応する
+    if (MOVE[e.code]) { e.preventDefault(); if (!e.repeat) K[MOVE[e.code]] = 1; }
+    else if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) ping(); }
+    else if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); pause(); }
+    else if (e.code === 'KeyM') { if (!e.repeat) setSound(!sound); }
+    else if (e.code === 'Enter' || e.code === 'NumpadEnter') e.preventDefault(); // フォーカス中のボタンが押されないように
+    return;
+  }
+  if (e.repeat) return;
+  if (e.code === 'KeyM') { setSound(!sound); return; }
+  if (S.mode === 'pause' && (e.code === 'Escape' || e.code === 'KeyP')) { e.preventDefault(); resume(); return; }
+  if (ov.hidden) return;
+  if (e.code === 'Escape') { if (back) { e.preventDefault(); back(); } return; }
+  // ここから先は、ゲーム画面が見えているか、案内のボタンにフォーカスがあるときだけ
+  if (!scrIn && !ov.contains(ae)) return;
+  if (ae?.matches?.('input')) return; // スライダーを操作中なら、矢印キーはスライダーに使う
+  const st = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }[e.code];
+  if (st && stepChoice(st)) { e.preventDefault(); return; }
+  if (/^Digit[1-3]$/.test(e.code)) { setDiff(Object.keys(DIFF)[+e.code.slice(5) - 1]); return; }
+  // ボタン以外にフォーカスがあるときは Space / Enter で「決定」。難易度ボタンの上で Enter を押したときも開始する
+  const onBtn = ae?.closest?.('button,a'), onDiff = ae?.closest?.('[data-d]');
+  if (((e.code === 'Enter' || e.code === 'NumpadEnter') && (!onBtn || onDiff)) || (e.code === 'Space' && !onBtn)) { e.preventDefault(); clickPrimary(); }
 });
-addEventListener('keyup', e => { if (map[e.code]) K[map[e.code]] = 0; });
-addEventListener('blur', () => { K.u = K.d = K.l = K.r = 0; });
+addEventListener('keyup', e => {
+  if (MOVE[e.code]) K[MOVE[e.code]] = 0;
+  if (e.key === 'Shift') K.s = 0;
+  if (S.mode === 'play' && e.code === 'Space') e.preventDefault(); // Space はキーを離した瞬間にボタンを押すので、ここでも止める
+});
+// 別のタブやウィンドウに移ったら、キーを離したことにして一時停止する（知らないうちにやられないように）
+addEventListener('blur', () => { resetKeys(); pause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { resetKeys(); pause(); } });
+
+// タッチの操作ボタン：矢印は「押している間だけ」、ソナーと一時停止は「押した瞬間に1回」
 for (const b of $('pad').querySelectorAll('button')) {
   const k = b.dataset.k;
-  if (k === 'p') { b.addEventListener('pointerdown', e => { e.preventDefault(); audioInit(); ping(); }); continue; }
-  const on = e => { e.preventDefault(); K[k] = 1; b.classList.add('on'); b.setPointerCapture?.(e.pointerId); };
+  b.addEventListener('contextmenu', e => e.preventDefault()); // 長押しでメニューが出ないように
+  if (k === 'p' || k === 'x') {
+    const act = () => { audioInit(); k === 'p' ? ping() : togglePause(); };
+    b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('on'); act(); });
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(ev, () => b.classList.remove('on'));
+    b.addEventListener('click', e => { if (e.detail === 0) act(); }); // キーボードで押されたとき（detail が 0）
+    continue;
+  }
+  // setPointerCapture：指がボタンの外へずれても、離すまでは押している扱いにする
+  const on = e => { e.preventDefault(); K[k] = 1; b.classList.add('on'); try { b.setPointerCapture(e.pointerId); } catch (er) {} };
   const off = () => { K[k] = 0; b.classList.remove('on'); };
   b.addEventListener('pointerdown', on);
   for (const ev of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(ev, off);
 }
-$('snd').addEventListener('click', e => {
-  sound = !sound; audioInit();
-  e.currentTarget.setAttribute('aria-pressed', sound);
-  e.currentTarget.textContent = sound ? '音 ON' : '音 OFF';
-});
+$('pz').addEventListener('click', togglePause);
+$('snd').addEventListener('click', () => setSound(!sound));
+// 波の細かさも前回の設定を覚えておく
+const fq = $('fq');
+fq.value = load('nami-meikyu-fq', 16);
+fq.addEventListener('input', () => save('nami-meikyu-fq', +fq.value));
 
 // ===== 起動 =====
 const ro = new ResizeObserver(size);
 ro.observe(cv);
 function start(d) {
-  // 難易度は「再読み込み前の状態」→「前回選んだもの」→「ふつう」の順に決める
+  // 続きのデータは「Claude の画面での再読み込み前の状態」→「ブラウザに保存した途中の進行」の順に探す
+  if (!(d && (d.stage > 1 || d.score > 0))) d = load(RUN, null) || {};
+  // 難易度は「続きのデータ」→「前回選んだもの」→「ふつう」の順に決める
   const saved = load('nami-meikyu-diff', 'normal');
   S.diff = DIFF[d.diff] ? d.diff : DIFF[saved] ? saved : 'normal';
-  size(); renderRankSection();
+  size(); renderRankSection(); paintSound();
   if ((d.stage > 1 || d.score > 0) && d.lives !== 0) {
     // 遊んでいる途中でページが読み直されたら、続きから再開できるようにする
     S.stage = d.stage || 1; S.score = d.score || 0; S.lives = d.lives || D().lives;
     S.seed = d.seed || Math.floor(Math.random() * 1e9);
     S.mode = 'title'; setupStage();
-    show({ title: '続きから', text: `${D().name}・ステージ ${S.stage}・スコア ${S.score.toLocaleString()} 点・残機 ${S.lives}`, btn: '再開', fn: play, btn2: 'タイトルへ', fn2: title, mode: 'full' });
+    show({ title: '続きから', text: `${D().name}・ステージ ${S.stage}・スコア ${S.score.toLocaleString()} 点・残機 ${S.lives}`,
+      btn: '再開', fn: play, btn2: '探査を終える', fn2: () => gameOver(true), mode: 'full', hint: 'Enter で再開' });
   } else title();
   requestAnimationFrame(frame);
 }
